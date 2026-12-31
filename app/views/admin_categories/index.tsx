@@ -42,7 +42,7 @@ export function AdminCategoriesIndex({
             <thead>
               <tr>
                 <th>Name</th>
-                <th>Slug</th>
+                <th class="wide-only">Slug</th>
                 <th class="num">Products</th>
                 <th>Actions</th>
               </tr>
@@ -51,7 +51,7 @@ export function AdminCategoriesIndex({
               {categories.map((category) => (
                 <tr key={category.id}>
                   <td>{category.name}</td>
-                  <td class="mono muted">{category.slug}</td>
+                  <td class="mono muted wide-only">{category.slug}</td>
                   <td class="num">{counts.get(category.id) ?? 0}</td>
                   <td>
                     <div class="actions-inline">

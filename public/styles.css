@@ -724,6 +724,22 @@ th {
   font-size: 0.875rem;
 }
 
+.admin-table .mono {
+  white-space: nowrap;
+}
+
+/* Phones show the columns needed to pick a row. The record's page has the rest. */
+@media (max-width: 599px) {
+  .admin-table th,
+  .admin-table td {
+    padding-inline: 0.35rem;
+  }
+
+  .admin-table .wide-only {
+    display: none;
+  }
+}
+
 .admin-product-layout {
   display: grid;
   grid-template-columns: 1fr;

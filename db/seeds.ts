@@ -264,7 +264,7 @@ const quarrelOrder1 = await Order.create({
     await Cart.create({ storeId: quarrel.id, token: crypto.randomUUID() })
   ).id,
   token: crypto.randomUUID(),
-  orderNumber: 'QRL-1001',
+  orderNumber: 'QUA-1001',
   status: 'shipped',
   customerName: 'Hannah Lind',
   customerEmail: 'hannah@example.com',
@@ -297,7 +297,7 @@ const quarrelOrder2 = await Order.create({
     await Cart.create({ storeId: quarrel.id, token: crypto.randomUUID() })
   ).id,
   token: crypto.randomUUID(),
-  orderNumber: 'QRL-1002',
+  orderNumber: 'QUA-1002',
   status: 'new',
   customerName: 'Tomasz Kowalski',
   customerEmail: 'tomasz@example.com',
@@ -499,7 +499,7 @@ const selvedgeOrder1 = await Order.create({
     await Cart.create({ storeId: selvedge.id, token: crypto.randomUUID() })
   ).id,
   token: crypto.randomUUID(),
-  orderNumber: 'SLV-1001',
+  orderNumber: 'SEL-1001',
   status: 'packed',
   customerName: 'Nadia Benali',
   customerEmail: 'nadia@example.com',

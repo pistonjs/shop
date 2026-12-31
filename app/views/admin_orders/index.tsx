@@ -42,9 +42,9 @@ export function AdminOrdersIndex({
                 <th>Order</th>
                 <th>Status</th>
                 <th>Customer</th>
-                <th class="num">Items</th>
+                <th class="num wide-only">Items</th>
                 <th class="num">Total</th>
-                <th>Created</th>
+                <th class="wide-only">Created</th>
               </tr>
             </thead>
             <tbody>
@@ -68,15 +68,15 @@ export function AdminOrdersIndex({
                   </td>
                   <td>
                     <div>{order.customerName}</div>
-                    <div class="muted">{order.customerEmail}</div>
+                    <div class="muted wide-only">{order.customerEmail}</div>
                   </td>
-                  <td class="num">
+                  <td class="num wide-only">
                     {order.items.reduce((sum, item) => sum + item.quantity, 0)}
                   </td>
                   <td class="num">
                     {formatPrice(order.totalPrice, order.currency)}
                   </td>
-                  <td class="muted">
+                  <td class="muted wide-only">
                     {order.createdAt.toISOString().slice(0, 10)}
                   </td>
                 </tr>

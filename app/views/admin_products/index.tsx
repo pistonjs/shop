@@ -42,11 +42,11 @@ export function AdminProductsIndex({
             <thead>
               <tr>
                 <th>Product</th>
-                <th>Category</th>
+                <th class="wide-only">Category</th>
                 <th>Status</th>
-                <th class="num">Price</th>
+                <th class="num wide-only">Price</th>
                 <th class="num">Stock</th>
-                <th>Actions</th>
+                <th class="wide-only">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -72,19 +72,21 @@ export function AdminProductsIndex({
                         >
                           {product.name}
                         </a>
-                        <div class="muted mono">{product.slug}</div>
+                        <div class="muted mono wide-only">{product.slug}</div>
                       </div>
                     </div>
                   </td>
-                  <td class="muted">{product.category?.name ?? 'None'}</td>
+                  <td class="muted wide-only">
+                    {product.category?.name ?? 'None'}
+                  </td>
                   <td>
                     <span class="status-badge">{product.status}</span>
                   </td>
-                  <td class="num">
+                  <td class="num wide-only">
                     {formatPrice(product.price, store.currency)}
                   </td>
                   <td class="num">{product.stock}</td>
-                  <td>
+                  <td class="wide-only">
                     <div class="actions-inline">
                       <a
                         class="btn btn-small"
