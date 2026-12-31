@@ -1,0 +1,16 @@
+export const ProductFactory = factory(Product, async ({ index, values }) => ({
+  storeId: values.storeId ?? (await StoreFactory.create()).id,
+  name: `Product ${index}`,
+  slug: `product-${index}`,
+  description: `Description for product ${index}.`,
+  price: 2500,
+  stock: 10,
+  status: 'active' as const,
+  patternMotif: 'quarrel' as const,
+  patternColor1: '#f2eadf',
+  patternColor2: '#b55d2c',
+  patternColor3: '#384745',
+  patternColor4: '#d9a441',
+  patternScale: 64,
+  patternRotation: 0,
+}))

@@ -1,3 +1,6 @@
 import { piston } from '@pistonjs/cli/vite'
+import { defineConfig } from 'vite'
 
-export default { plugins: [piston()] }
+export default defineConfig({
+  plugins: [piston()],
+})

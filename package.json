@@ -2,13 +2,19 @@
   "name": "piston-shop",
   "private": true,
   "type": "module",
+  "packageManager": "pnpm@12.14.0",
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "dev": "piston dev",
     "build": "vite build",
     "preview": "vite preview",
     "test": "piston test",
     "typecheck": "piston types && tsc --noEmit && tsc --noEmit -p test",
-    "lint": "eslint .",
+    "lint": "eslint . --max-warnings 0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "routes": "piston routes",
     "db:migrate": "piston db migrate",
     "db:seed": "piston db seed",
@@ -25,6 +31,7 @@
     "@eslint/js": "^10.0.1",
     "@pistonjs/cli": "file:./.piston-local/pistonjs-cli-0.0.0.tgz",
     "eslint": "^10.17.0",
+    "prettier": "3.10.3",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.77.0",
     "vite": "^8.4.5",
