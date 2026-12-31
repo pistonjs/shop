@@ -20,7 +20,7 @@ export function AdminSettingsEdit({
 
   return (
     <AdminShell store={store} active="settings">
-      <title>Store settings — {store.name} admin</title>
+      <title>Store settings | {store.name} admin</title>
 
       <h1>Store settings</h1>
 

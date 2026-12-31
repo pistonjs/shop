@@ -10,7 +10,7 @@ export function AdminCategoriesEdit({
   return (
     <AdminShell store={store} active="categories">
       <title>
-        Edit {category.name} — {store.name} admin
+        Edit {category.name} | {store.name} admin
       </title>
       <h1>Edit {category.name}</h1>
       <AdminCategoriesForm

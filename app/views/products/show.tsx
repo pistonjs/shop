@@ -22,7 +22,7 @@ export function ProductsShow({
   return (
     <StoreShell store={store} cartCount={cartCount} adminOpen={adminOpen} bleed>
       <title>
-        {product.name} — {store.name}
+        {product.name} | {store.name}
       </title>
 
       <div class="product-detail-bleed">
@@ -103,12 +103,8 @@ export function ProductsShow({
             <dd>
               {product.stock > 0 ? `${product.stock} in stock` : 'Out of stock'}
             </dd>
-            <dt>Motif</dt>
+            <dt>Pattern</dt>
             <dd>{MOTIF_LABELS[safePattern.motif]}</dd>
-            <dt>Repeat scale</dt>
-            <dd>{safePattern.scale} units</dd>
-            <dt>Rotation</dt>
-            <dd>{safePattern.rotation} degrees</dd>
           </dl>
         </div>
       </div>

@@ -7,7 +7,7 @@ export function ErrorPage({
 }) {
   return (
     <>
-      <title>{status} — Piston shop</title>
+      <title>{status} | Piston shop</title>
       <header class="site-header">
         <div class="container site-header-inner">
           <a class="brand-link" href="/">

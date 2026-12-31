@@ -18,7 +18,7 @@ export function OrdersShow({
   return (
     <StoreShell store={store} cartCount={cartCount} adminOpen={adminOpen}>
       <title>
-        Order {order.orderNumber} — {store.name}
+        Order {order.orderNumber} | {store.name}
       </title>
 
       <h1>Order {order.orderNumber}</h1>

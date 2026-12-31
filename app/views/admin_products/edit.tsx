@@ -12,7 +12,7 @@ export function AdminProductsEdit({
   return (
     <AdminShell store={store} active="products">
       <title>
-        Edit {product.name} — {store.name} admin
+        Edit {product.name} | {store.name} admin
       </title>
 
       <div class="admin-header-bar">

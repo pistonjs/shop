@@ -16,7 +16,7 @@ export function CartsShow({
 
   return (
     <StoreShell store={store} cartCount={cart.itemCount} adminOpen={adminOpen}>
-      <title>Cart — {store.name}</title>
+      <title>Cart | {store.name}</title>
 
       <h1>Cart</h1>
 
@@ -41,7 +41,7 @@ export function CartsShow({
       ) : (
         <>
           <div class="table-wrap">
-            <table>
+            <table class="cart-table">
               <thead>
                 <tr>
                   <th>Product</th>
@@ -82,7 +82,7 @@ export function CartsShow({
                         </div>
                       </div>
                     </td>
-                    <td class="num">
+                    <td class="num cart-unit-price">
                       {formatPrice(product.price, store.currency)}
                     </td>
                     <td>
@@ -98,7 +98,7 @@ export function CartsShow({
                       >
                         <input type="hidden" name="_method" value="PATCH" />
                         <label
-                          class="skip-link"
+                          class="visually-hidden"
                           for={`cart_item_qty_${item.id}`}
                         >
                           Quantity for {product.name}
@@ -118,7 +118,7 @@ export function CartsShow({
                         </button>
                       </form>
                     </td>
-                    <td class="num">
+                    <td class="num cart-line-total">
                       {formatPrice(lineTotal, store.currency)}
                     </td>
                     <td>

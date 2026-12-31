@@ -32,7 +32,7 @@ export function StoresShow({
   return (
     <StoreShell store={store} cartCount={cartCount} adminOpen={adminOpen}>
       <title>
-        {activeCategory ? `${activeCategory.name} — ${store.name}` : store.name}
+        {activeCategory ? `${activeCategory.name} | ${store.name}` : store.name}
       </title>
 
       <section class="store-intro">

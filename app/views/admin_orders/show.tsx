@@ -15,7 +15,7 @@ export function AdminOrdersShow({
   return (
     <AdminShell store={store} active="orders">
       <title>
-        Order {order.orderNumber} — {store.name} admin
+        Order {order.orderNumber} | {store.name} admin
       </title>
 
       <div class="admin-header-bar">

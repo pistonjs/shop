@@ -9,7 +9,7 @@ export function AdminOrdersIndex({
 }) {
   return (
     <AdminShell store={store} active="orders">
-      <title>Orders — {store.name} admin</title>
+      <title>Orders | {store.name} admin</title>
 
       <div class="admin-header-bar">
         <h1>Orders</h1>

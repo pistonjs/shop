@@ -17,7 +17,7 @@ export function CheckoutsNew({
 
   return (
     <StoreShell store={store} cartCount={cart.itemCount} adminOpen={adminOpen}>
-      <title>Checkout — {store.name}</title>
+      <title>Checkout | {store.name}</title>
 
       <h1>Checkout</h1>
 

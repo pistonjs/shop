@@ -9,7 +9,7 @@ export function AdminProductsNew({
 }) {
   return (
     <AdminShell store={store} active="products">
-      <title>New product — {store.name} admin</title>
+      <title>New product | {store.name} admin</title>
 
       <h1>New product</h1>
       <p class="muted">
