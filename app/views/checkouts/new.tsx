@@ -10,7 +10,11 @@ export function CheckoutsNew({
   cart: LoadedCart
   form: Form<CheckoutForm>
 }) {
-  const baseErrors = [...form.errors('base'), ...form.errors('totalPrice')]
+  const baseErrors = [
+    ...form.errors('base'),
+    ...form.errors('totalPrice'),
+    ...form.errors('currency'),
+  ]
   const storePath = pathTo(StoresController, 'show', store.slug)
 
   return (
@@ -53,6 +57,7 @@ export function CheckoutsNew({
             class="form-stack"
           >
             <input type="hidden" name="totalPrice" value={cart.subtotal} />
+            <input type="hidden" name="currency" value={store.currency} />
             <h2>Shipping details</h2>
 
             <div class="field">

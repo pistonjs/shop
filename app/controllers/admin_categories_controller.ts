@@ -3,23 +3,11 @@ import { and, eq } from 'drizzle-orm'
 export class AdminCategoriesController extends AdminController {
   async index() {
     const store = await Store.findBySlug(this.params.store)
-    const [categories, products] = await Promise.all([
-      Category.where({ storeId: store.id }).order('name', 'asc'),
-      Product.where({ storeId: store.id }),
-    ])
+    const categories = await Category.where({ storeId: store.id })
+      .order('name', 'asc')
+      .include('products')
 
-    const counts = new Map<number, number>()
-
-    for (const product of products) {
-      if (product.categoryId !== null) {
-        counts.set(
-          product.categoryId,
-          (counts.get(product.categoryId) ?? 0) + 1,
-        )
-      }
-    }
-
-    return this.render(AdminCategoriesIndex, { store, categories, counts })
+    return this.render(AdminCategoriesIndex, { store, categories })
   }
 
   async new() {

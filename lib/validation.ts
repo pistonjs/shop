@@ -4,7 +4,6 @@ export const CURRENCIES = ['USD', 'EUR', 'GBP', 'CAD'] as const
 export type Currency = (typeof CURRENCIES)[number]
 
 export const MAX_CART_QUANTITY = 99
-export const MAX_PRODUCT_STOCK = 1_000_000
 
 export const PRODUCT_STATUSES = ['draft', 'active', 'archived'] as const
 

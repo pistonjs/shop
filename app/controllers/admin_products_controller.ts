@@ -1,10 +1,7 @@
-import { type Updates } from '@pistonjs/database'
-import { and, between, eq, sql } from 'drizzle-orm'
 import * as z from 'zod'
-import { MAX_PRODUCT_STOCK } from '../../lib/validation.js'
 
 const stockEditSchema = z.object({
-  stockBefore: z.int().min(0).max(MAX_PRODUCT_STOCK).optional(),
+  stockBefore: z.int().min(0).optional(),
 })
 
 const PERMITTED_FIELDS = [
@@ -66,9 +63,7 @@ export class AdminProductsController extends AdminController {
     const product = await Product.where({ storeId: store.id }).find(
       this.params.id,
     )
-    const { stockBefore } = await this.params.parse(stockEditSchema)
-
-    return this.renderEdit(store, product, { stockBefore })
+    return this.renderEdit(store, product, { stockBefore: product.stock })
   }
 
   async update() {
@@ -77,34 +72,58 @@ export class AdminProductsController extends AdminController {
       this.params.id,
     )
 
-    const input = await this.params.permit(product, ...PERMITTED_FIELDS)
-
-    await this.checkCategory(store.id, input.categoryId)
-
-    const { stock, ...changes } = input
     const { stockBefore } = await this.params.parse(stockEditSchema)
-    let error: InvalidInput | undefined
+    let stockConflict = false
 
-    if (stock === undefined) {
-      await product.update(changes)
-    } else if (stockBefore === undefined) {
-      error = new InvalidInput({
-        stock: ['Reload the product before changing stock.'],
-      })
-    } else if (stock === stockBefore) {
-      await product.update(changes)
-    } else {
-      error = await this.adjustProductStock(
+    try {
+      const { stock, ...changes } = await this.params.permit(
         product,
-        changes,
-        stock - stockBefore,
+        ...PERMITTED_FIELDS,
       )
+      await this.checkCategory(store.id, changes.categoryId)
+
+      if (stock === undefined || stock === stockBefore) {
+        await product.update(changes)
+      } else {
+        if (stockBefore === undefined) {
+          throw new InvalidInput({
+            stock: ['Reload the product before changing stock.'],
+          })
+        }
+
+        stockConflict = !(await product.adjustStock(
+          changes,
+          stock - stockBefore,
+        ))
+      }
+    } catch (error) {
+      if (
+        !this.wantsHtml ||
+        !(error instanceof InvalidInput || error instanceof RecordInvalid)
+      ) {
+        throw error
+      }
+
+      return this.renderEdit(store, product, {
+        stockBefore: stockBefore ?? product.stock,
+        error,
+      })
     }
 
-    if (error) {
+    if (stockConflict) {
+      await product.reload()
+      const error = new InvalidInput({
+        stock: [
+          `Stock changed. Current stock is ${product.stock}. Enter the new stock.`,
+        ],
+      })
       if (!this.wantsHtml) throw error
 
-      return this.renderEdit(store, product, { stockBefore, error })
+      return this.renderEdit(store, product, {
+        stockBefore: product.stock,
+        stockConflict,
+        error,
+      })
     }
 
     return this.redirect(
@@ -139,10 +158,12 @@ export class AdminProductsController extends AdminController {
     product: Product,
     {
       stockBefore,
+      stockConflict,
       error,
     }: {
-      stockBefore: number | undefined
-      error?: InvalidInput
+      stockBefore: number
+      stockConflict?: boolean
+      error?: InvalidInput | RecordInvalid
     },
   ): Promise<Response> {
     const categories = await Category.where({ storeId: store.id }).order('name')
@@ -154,7 +175,8 @@ export class AdminProductsController extends AdminController {
         product,
         categories,
         form: this.form(product, error),
-        stockBefore: stockBefore ?? product.stock,
+        stockBefore,
+        stockConflict,
       },
       error ? { status: 422 } : undefined,
     )
@@ -168,51 +190,5 @@ export class AdminProductsController extends AdminController {
 
     const category = await Category.where({ storeId, id: categoryId }).first()
     if (!category) throw new InvalidInput({ categoryId: ['Does not exist'] })
-  }
-
-  private async adjustProductStock(
-    product: Product,
-    changes: Updates<Product>,
-    delta: number,
-  ): Promise<InvalidInput | undefined> {
-    const { table } = Product
-    const nextStock = sql`${table.stock} + ${delta}`
-
-    try {
-      const [updated] = await db()
-        .update(table)
-        .set({ ...changes, stock: nextStock })
-        .where(
-          and(
-            eq(table.id, product.id),
-            between(nextStock, 0, MAX_PRODUCT_STOCK),
-          ),
-        )
-        .returning({ id: table.id })
-
-      if (!updated) {
-        return new InvalidInput({
-          stock: ['Stock changed. Reload the product before changing stock.'],
-        })
-      }
-    } catch (error) {
-      const cause = error instanceof Error ? error.cause : undefined
-      if (
-        cause instanceof Error &&
-        cause.message.includes(
-          'UNIQUE constraint failed: products.store_id, products.slug',
-        )
-      ) {
-        return new InvalidInput({ slug: ['Already taken'] })
-      }
-      if (
-        cause instanceof Error &&
-        cause.message.includes('FOREIGN KEY constraint failed')
-      ) {
-        return new InvalidInput({ categoryId: ['Does not exist'] })
-      }
-
-      throw error
-    }
   }
 }

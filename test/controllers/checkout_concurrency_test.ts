@@ -22,7 +22,7 @@ test('duplicate checkout submissions return the same order and decrement stock o
   const submit = () =>
     request.post(
       '/stores/quarrel/checkout',
-      { ...buyer, totalPrice: product.price },
+      { ...buyer, totalPrice: product.price, currency: store.currency },
       options,
     )
 
@@ -51,7 +51,7 @@ test('concurrent checkouts number orders independently in each store', async () 
 
     return request.post(
       `/stores/${store.slug}/checkout`,
-      { ...buyer, totalPrice: product.price },
+      { ...buyer, totalPrice: product.price, currency: store.currency },
       { headers: { cookie: `piston_cart_${store.id}=${cart.token}` } },
     )
   }
@@ -90,7 +90,7 @@ test('a 121-item cart can be checked out, viewed and cancelled twice without dup
   ).toBe(200)
   const response = await request.post(
     '/stores/quarrel/checkout',
-    { ...buyer, totalPrice },
+    { ...buyer, totalPrice, currency: store.currency },
     options,
   )
   expect(response.status).toBe(303)

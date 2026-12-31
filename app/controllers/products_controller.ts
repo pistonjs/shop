@@ -4,11 +4,8 @@ export class ProductsController extends ApplicationController {
   async show() {
     const store = await Store.findBySlug(this.params.slug)
 
-    const product = await Product.where({
-      storeId: store.id,
-      slug: this.params.productSlug,
-      status: 'active',
-    })
+    const product = await Product.activeForStore(store.id)
+      .where({ slug: this.params.productSlug })
       .include('category')
       .first()
 
@@ -22,6 +19,7 @@ export class ProductsController extends ApplicationController {
       store,
       product,
       cartCount: cart.itemCount,
+      quantityForm: this.form(CartQuantityForm),
     })
   }
 }

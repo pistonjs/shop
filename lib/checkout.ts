@@ -1,10 +1,16 @@
+import { db } from '@pistonjs/database'
 import { env } from 'cloudflare:workers'
+import { and, eq, exists, ne, sql } from 'drizzle-orm'
 import { Order } from '../app/models/order.js'
+import { OrderItem } from '../app/models/order_item.js'
+import { Product } from '../app/models/product.js'
+import { type Currency } from './validation.js'
 
 export async function placeOrder({
   storeId,
   cartId,
   totalPrice,
+  currency,
   customerName,
   customerEmail,
   shippingAddress,
@@ -12,6 +18,7 @@ export async function placeOrder({
   storeId: number
   cartId: number
   totalPrice: number
+  currency: Currency
   customerName: string
   customerEmail: string
   shippingAddress: string
@@ -37,7 +44,7 @@ export async function placeOrder({
         JOIN stores ON stores.id = carts.store_id
         JOIN cart_items ON cart_items.cart_id = carts.id
         JOIN products ON products.id = cart_items.product_id AND products.store_id = stores.id
-        WHERE carts.id = ? AND stores.id = ?
+        WHERE carts.id = ? AND stores.id = ? AND stores.currency = ?
         GROUP BY carts.id
         HAVING SUM(products.price * cart_items.quantity) = ?
         ON CONFLICT(cart_id) DO NOTHING
@@ -52,6 +59,7 @@ export async function placeOrder({
       now,
       cartId,
       storeId,
+      currency,
       totalPrice,
     )
 
@@ -102,33 +110,40 @@ export async function placeOrder({
 }
 
 export async function cancelOrderAndReturnStock(order: Order): Promise<void> {
-  const database = env.DB
-  const now = Date.now()
+  const database = db()
+  const products = Product.table
+  const orders = Order.table
+  const items = OrderItem.table
 
+  const returned = database
+    .select({
+      productId: items.productId,
+      quantity: sql<number>`sum(${items.quantity})`.as('quantity'),
+    })
+    .from(items)
+    .where(eq(items.orderId, order.id))
+    .groupBy(items.productId)
+    .as('returned')
+
+  const openOrder = and(eq(orders.id, order.id), ne(orders.status, 'cancelled'))
   const returnStock = database
-    .prepare(
-      `
-        UPDATE products
-        SET stock = products.stock + returned.quantity, updated_at = ?
-        FROM (
-          SELECT product_id, SUM(quantity) AS quantity
-          FROM order_items WHERE order_id = ?
-          GROUP BY product_id
-        ) AS returned
-        WHERE products.id = returned.product_id AND products.store_id = ?
-          AND EXISTS (SELECT 1 FROM orders WHERE id = ? AND status != 'cancelled')
-      `,
+    .update(products)
+    .set({ stock: sql`${products.stock} + ${returned.quantity}` })
+    .from(returned)
+    .where(
+      and(
+        eq(products.id, returned.productId),
+        eq(products.storeId, order.storeId),
+        exists(
+          database.select({ id: orders.id }).from(orders).where(openOrder),
+        ),
+      ),
     )
-    .bind(now, order.id, order.storeId, order.id)
 
   const markCancelled = database
-    .prepare(
-      `
-        UPDATE orders SET status = 'cancelled', updated_at = ?
-        WHERE id = ? AND status != 'cancelled'
-      `,
-    )
-    .bind(now, order.id)
+    .update(orders)
+    .set({ status: 'cancelled' })
+    .where(openOrder)
 
   await database.batch([returnStock, markCancelled])
 }

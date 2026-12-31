@@ -1,11 +1,9 @@
 export function AdminCategoriesIndex({
   store,
   categories,
-  counts,
 }: {
   store: Store
-  categories: readonly Category[]
-  counts: ReadonlyMap<number, number>
+  categories: readonly (Category & { products: readonly Product[] })[]
 }) {
   return (
     <AdminShell store={store} active="categories">
@@ -52,7 +50,7 @@ export function AdminCategoriesIndex({
                 <tr key={category.id}>
                   <td>{category.name}</td>
                   <td class="mono muted wide-only">{category.slug}</td>
-                  <td class="num">{counts.get(category.id) ?? 0}</td>
+                  <td class="num">{category.products.length}</td>
                   <td>
                     <div class="actions-inline">
                       <a

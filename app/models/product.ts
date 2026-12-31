@@ -1,7 +1,8 @@
+import { type Query, type Updates } from '@pistonjs/database'
+import { and, eq, gte, sql } from 'drizzle-orm'
 import { patternMotifSchema } from '../../lib/patterns.js'
 import {
   hexColorSchema,
-  MAX_PRODUCT_STOCK,
   productStatusSchema,
   slugSchema,
 } from '../../lib/validation.js'
@@ -13,7 +14,7 @@ export class Product extends ApplicationModel.fields({
   slug: string().required().max(80).check(slugSchema),
   description: text().required().max(2000),
   price: integer().required().min(1).max(100_000_000),
-  stock: integer().required().min(0).max(MAX_PRODUCT_STOCK),
+  stock: integer().required().min(0),
   status: string().required().check(productStatusSchema).default('draft'),
   patternMotif: string()
     .required()
@@ -29,7 +30,37 @@ export class Product extends ApplicationModel.fields({
   cartItems = hasMany(() => CartItem, { onDelete: 'delete' })
   orderItems = hasMany(() => OrderItem)
 
-  static activeForStore(storeId: number) {
+  static activeForStore(storeId: number): Query<Product> {
     return this.where({ storeId, status: 'active' })
+  }
+
+  async adjustStock(
+    changes: Updates<Product>,
+    delta: number,
+  ): Promise<boolean> {
+    const { table } = Product
+    const nextStock = sql`${table.stock} + ${delta}`
+
+    try {
+      const [updated] = await db()
+        .update(table)
+        .set({ ...changes, stock: nextStock })
+        .where(and(eq(table.id, this.id), gte(nextStock, 0)))
+        .returning({ id: table.id })
+
+      return updated !== undefined
+    } catch (error) {
+      const cause = error instanceof Error ? error.cause : undefined
+      if (
+        cause instanceof Error &&
+        cause.message.includes(
+          'UNIQUE constraint failed: products.store_id, products.slug',
+        )
+      ) {
+        throw new InvalidInput({ slug: ['Already taken'] })
+      }
+
+      throw error
+    }
   }
 }

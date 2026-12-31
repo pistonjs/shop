@@ -5,11 +5,11 @@ import { MAX_CART_QUANTITY } from '../../../lib/validation.js'
 export function CartsShow({
   store,
   cart,
-  errorMessage,
+  rejectedItem,
 }: {
   store: Store
   cart: LoadedCart
-  errorMessage?: string
+  rejectedItem?: { id: number; form: Form<CartQuantityForm> }
 }) {
   const storePath = pathTo(StoresController, 'show', store.slug)
 
@@ -18,12 +18,6 @@ export function CartsShow({
       <title>Cart | {store.name}</title>
 
       <h1>Cart</h1>
-
-      {errorMessage && (
-        <p class="alert-error" role="alert">
-          {errorMessage}
-        </p>
-      )}
 
       {cart.items.length === 0 ? (
         <div class="empty-state">
@@ -51,96 +45,129 @@ export function CartsShow({
                 </tr>
               </thead>
               <tbody>
-                {cart.items.map(({ item, product, lineTotal }) => (
-                  <tr key={item.id}>
-                    <td>
-                      <div class="cell-item">
-                        <div class="swatch-thumb">
-                          <PatternSwatch
-                            pattern={product}
-                            swatchId={`cart-${item.id}`}
-                            decorative
-                          />
-                        </div>
-                        <div>
-                          <a
-                            href={pathTo(
-                              ProductsController,
-                              'show',
-                              store.slug,
-                              product.slug,
+                {cart.items.map(({ item, product, lineTotal }) => {
+                  const form =
+                    rejectedItem?.id === item.id ? rejectedItem.form : undefined
+                  const quantityId = `cart_item_qty_${item.id}`
+                  const available = product.status === 'active'
+
+                  return (
+                    <tr key={item.id}>
+                      <td>
+                        <div class="cell-item">
+                          <div class="swatch-thumb">
+                            <PatternSwatch
+                              pattern={product}
+                              swatchId={`cart-${item.id}`}
+                              decorative
+                            />
+                          </div>
+                          <div>
+                            {available ? (
+                              <a
+                                href={pathTo(
+                                  ProductsController,
+                                  'show',
+                                  store.slug,
+                                  product.slug,
+                                )}
+                              >
+                                {product.name}
+                              </a>
+                            ) : (
+                              <span>{product.name}</span>
                             )}
-                          >
-                            {product.name}
-                          </a>
-                          <div class="muted">
-                            {product.stock > 0
-                              ? `${product.stock} in stock`
-                              : 'Out of stock'}
+                            <div class="muted">
+                              {!available
+                                ? 'No longer available'
+                                : product.stock > 0
+                                  ? `${product.stock} in stock`
+                                  : 'Out of stock'}
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    </td>
-                    <td class="num cart-unit-price">
-                      {formatPrice(product.price, store.currency)}
-                    </td>
-                    <td>
-                      <form
-                        action={pathTo(
-                          CartItemsController,
-                          'update',
-                          store.slug,
-                          item.id,
+                      </td>
+                      <td class="num cart-unit-price">
+                        {formatPrice(product.price, store.currency)}
+                      </td>
+                      <td>
+                        {available ? (
+                          <form
+                            action={pathTo(
+                              CartItemsController,
+                              'update',
+                              store.slug,
+                              item.id,
+                            )}
+                            method="post"
+                          >
+                            <div class="actions-inline">
+                              <input
+                                type="hidden"
+                                name="_method"
+                                value="PATCH"
+                              />
+                              <label class="visually-hidden" for={quantityId}>
+                                Quantity for {product.name}
+                              </label>
+                              <input
+                                {...form?.input('quantity')}
+                                id={quantityId}
+                                class="qty-input"
+                                name="quantity"
+                                type="number"
+                                min={1}
+                                max={Math.max(
+                                  1,
+                                  Math.min(MAX_CART_QUANTITY, product.stock),
+                                )}
+                                value={
+                                  form?.value('quantity') ??
+                                  String(item.quantity)
+                                }
+                                required
+                              />
+                              <button class="btn btn-small" type="submit">
+                                Update
+                              </button>
+                            </div>
+                            {form && (
+                              <p
+                                {...form.error('quantity')}
+                                class="field-error"
+                                role="alert"
+                              />
+                            )}
+                          </form>
+                        ) : (
+                          item.quantity
                         )}
-                        method="post"
-                        class="actions-inline"
-                      >
-                        <input type="hidden" name="_method" value="PATCH" />
-                        <label
-                          class="visually-hidden"
-                          for={`cart_item_qty_${item.id}`}
-                        >
-                          Quantity for {product.name}
-                        </label>
-                        <input
-                          id={`cart_item_qty_${item.id}`}
-                          class="qty-input"
-                          name="quantity"
-                          type="number"
-                          min={1}
-                          max={Math.max(
-                            1,
-                            Math.min(MAX_CART_QUANTITY, product.stock),
+                      </td>
+                      <td class="num cart-line-total">
+                        {formatPrice(lineTotal, store.currency)}
+                      </td>
+                      <td>
+                        <form
+                          action={pathTo(
+                            CartItemsController,
+                            'destroy',
+                            store.slug,
+                            item.id,
                           )}
-                          value={String(item.quantity)}
-                          required
-                        />
-                        <button class="btn btn-small" type="submit">
-                          Update
-                        </button>
-                      </form>
-                    </td>
-                    <td class="num cart-line-total">
-                      {formatPrice(lineTotal, store.currency)}
-                    </td>
-                    <td>
-                      <form
-                        action={pathTo(
-                          CartItemsController,
-                          'destroy',
-                          store.slug,
-                          item.id,
-                        )}
-                        method="post"
-                      >
-                        <input type="hidden" name="_method" value="DELETE" />
-                        <button class="btn btn-small btn-danger" type="submit">
-                          Remove
-                        </button>
-                      </form>
-                    </td>
-                  </tr>
-                ))}
+                          method="post"
+                        >
+                          <input type="hidden" name="_method" value="DELETE" />
+                          <button
+                            class="btn btn-small btn-danger"
+                            type="submit"
+                          >
+                            Remove
+                          </button>
+                        </form>
+                      </td>
+                    </tr>
+                  )
+                })}
               </tbody>
             </table>
           </div>

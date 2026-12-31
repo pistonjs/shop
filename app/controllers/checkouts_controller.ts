@@ -6,12 +6,19 @@ import {
 } from '../../lib/cart_store.js'
 import { placeOrder } from '../../lib/checkout.js'
 
-function checkoutError(cart: LoadedCart, shownTotal: number): string {
+function checkoutError(
+  cart: LoadedCart,
+  store: Store,
+  checkout: CheckoutForm,
+): string {
   if (cart.items.length === 0) {
     return 'Your cart is empty. Add an item before placing an order.'
   }
 
-  if (cart.subtotal !== shownTotal) {
+  if (
+    cart.subtotal !== checkout.totalPrice ||
+    store.currency !== checkout.currency
+  ) {
     return 'The price changed. Review the updated total before placing your order.'
   }
 
@@ -48,15 +55,20 @@ export class CheckoutsController extends ApplicationController {
       : null
 
     if (!order) {
-      const refreshedCart = await loadStoreCart(this.c, store)
+      const currentStore = await store.reload()
+      const refreshedCart = await loadStoreCart(this.c, currentStore)
       const error = new InvalidInput({
-        base: [checkoutError(refreshedCart, checkout.totalPrice)],
+        base: [checkoutError(refreshedCart, currentStore, checkout)],
       })
       if (!this.wantsHtml) throw error
 
       return this.render(
         CheckoutsNew,
-        { store, cart: refreshedCart, form: this.form(CheckoutForm, error) },
+        {
+          store: currentStore,
+          cart: refreshedCart,
+          form: this.form(CheckoutForm, error),
+        },
         { status: 422 },
       )
     }

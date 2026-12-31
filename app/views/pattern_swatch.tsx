@@ -2,35 +2,25 @@ import {
   type PatternInput,
   type SafePatternSettings,
   sanitizePatternSettings,
-  sanitizeSvgId,
 } from '../../lib/patterns.js'
 
 interface PatternSwatchProps {
   readonly pattern: PatternInput
   readonly swatchId: string
   readonly label?: string
-  readonly className?: string
   readonly decorative?: boolean
 }
 
-function renderMotif(settings: SafePatternSettings, id: string) {
-  const { motif, color1, color2, color3, color4, scale, rotation } = settings
-  const transform = rotation === 0 ? undefined : `rotate(${rotation})`
+function renderMotif(settings: SafePatternSettings, height: number) {
+  const { motif, color1, color2, color3, color4, scale } = settings
 
   if (motif === 'quarrel') {
     const w = scale
-    const h = Math.round(scale * 1.4)
+    const h = height
     const stroke = Math.max(1.2, scale * 0.03)
 
     return (
-      <pattern
-        id={id}
-        patternUnits="userSpaceOnUse"
-        width={w}
-        height={h}
-        patternTransform={transform}
-      >
-        <rect width={w} height={h} fill={color1} />
+      <>
         <polygon
           points={`${w / 2},0 ${w},${h / 2} ${w / 2},${h} 0,${h / 2}`}
           fill={color2}
@@ -41,7 +31,7 @@ function renderMotif(settings: SafePatternSettings, id: string) {
           points={`${w / 2},${h * 0.22} ${w * 0.78},${h / 2} ${w / 2},${h * 0.78} ${w * 0.22},${h / 2}`}
           fill={color3}
         />
-      </pattern>
+      </>
     )
   }
 
@@ -51,14 +41,7 @@ function renderMotif(settings: SafePatternSettings, id: string) {
     const inner = half * 0.44
 
     return (
-      <pattern
-        id={id}
-        patternUnits="userSpaceOnUse"
-        width={scale}
-        height={scale}
-        patternTransform={transform}
-      >
-        <rect width={scale} height={scale} fill={color1} />
+      <>
         <rect x={0} y={0} width={half} height={half} fill={color2} />
         <rect x={half} y={half} width={half} height={half} fill={color2} />
         <rect
@@ -82,7 +65,7 @@ function renderMotif(settings: SafePatternSettings, id: string) {
           height={half - inset * 2.8}
           fill={color4}
         />
-      </pattern>
+      </>
     )
   }
 
@@ -91,14 +74,7 @@ function renderMotif(settings: SafePatternSettings, id: string) {
     const stroke = Math.max(1, scale * 0.025)
 
     return (
-      <pattern
-        id={id}
-        patternUnits="userSpaceOnUse"
-        width={scale}
-        height={scale}
-        patternTransform={transform}
-      >
-        <rect width={scale} height={scale} fill={color1} />
+      <>
         <g stroke={color1} stroke-width={stroke}>
           <rect x={0} y={0} width={2 * u} height={u} fill={color2} />
           <rect x={u} y={u} width={2 * u} height={u} fill={color2} />
@@ -111,20 +87,13 @@ function renderMotif(settings: SafePatternSettings, id: string) {
           <rect x={2 * u} y={0} width={u} height={u} fill={color3} />
           <rect x={3 * u} y={0} width={u} height={2 * u} fill={color4} />
         </g>
-      </pattern>
+      </>
     )
   }
 
   if (motif === 'stripe') {
     return (
-      <pattern
-        id={id}
-        patternUnits="userSpaceOnUse"
-        width={scale}
-        height={scale}
-        patternTransform={transform}
-      >
-        <rect width={scale} height={scale} fill={color1} />
+      <>
         <rect x={0} y={0} width={scale * 0.36} height={scale} fill={color2} />
         <rect
           x={scale * 0.44}
@@ -147,7 +116,7 @@ function renderMotif(settings: SafePatternSettings, id: string) {
           height={scale}
           fill={color4}
         />
-      </pattern>
+      </>
     )
   }
 
@@ -164,14 +133,7 @@ function renderMotif(settings: SafePatternSettings, id: string) {
     ]
 
     return (
-      <pattern
-        id={id}
-        patternUnits="userSpaceOnUse"
-        width={scale}
-        height={scale}
-        patternTransform={transform}
-      >
-        <rect width={scale} height={scale} fill={color1} />
+      <>
         {centers.map(([cx, cy], idx) => (
           <g key={idx}>
             <circle
@@ -192,7 +154,7 @@ function renderMotif(settings: SafePatternSettings, id: string) {
             />
           </g>
         ))}
-      </pattern>
+      </>
     )
   }
 
@@ -209,14 +171,7 @@ function renderMotif(settings: SafePatternSettings, id: string) {
     ]
 
     return (
-      <pattern
-        id={id}
-        patternUnits="userSpaceOnUse"
-        width={scale}
-        height={scale}
-        patternTransform={transform}
-      >
-        <rect width={scale} height={scale} fill={color1} />
+      <>
         <g stroke={color2} stroke-width={band} stroke-linecap="square">
           <line x1={-m} y1={-m} x2={scale + m} y2={scale + m} />
           <line x1={scale + m} y1={-m} x2={-m} y2={scale + m} />
@@ -234,7 +189,7 @@ function renderMotif(settings: SafePatternSettings, id: string) {
             <circle cx={cx} cy={cy} r={d * 0.35} fill={color4} />
           </g>
         ))}
-      </pattern>
+      </>
     )
   }
 
@@ -242,14 +197,7 @@ function renderMotif(settings: SafePatternSettings, id: string) {
     const s = scale
 
     return (
-      <pattern
-        id={id}
-        patternUnits="userSpaceOnUse"
-        width={s}
-        height={s}
-        patternTransform={transform}
-      >
-        <rect width={s} height={s} fill={color1} />
+      <>
         <polygon
           points={`${s * 0.12},${s * 0.14} ${s * 0.34},${s * 0.08} ${s * 0.28},${s * 0.3} ${s * 0.09},${s * 0.26}`}
           fill={color2}
@@ -282,22 +230,15 @@ function renderMotif(settings: SafePatternSettings, id: string) {
           points={`${s * 0.84},${s * 0.22} ${s * 0.96},${s * 0.28} ${s * 0.91},${s * 0.42} ${s * 0.81},${s * 0.36}`}
           fill={color4}
         />
-      </pattern>
+      </>
     )
   }
 
-  if (motif === 'bauhaus_arcs') {
+  if (motif === 'quarter_arc') {
     const h = scale / 2
 
     return (
-      <pattern
-        id={id}
-        patternUnits="userSpaceOnUse"
-        width={scale}
-        height={scale}
-        patternTransform={transform}
-      >
-        <rect width={scale} height={scale} fill={color1} />
+      <>
         <path d={`M 0 0 L ${h} 0 A ${h} ${h} 0 0 1 0 ${h} Z`} fill={color2} />
         <path
           d={`M ${scale} 0 L ${scale} ${h} A ${h} ${h} 0 0 1 ${h} 0 Z`}
@@ -312,11 +253,10 @@ function renderMotif(settings: SafePatternSettings, id: string) {
           fill={color2}
         />
         <circle cx={h} cy={h} r={scale * 0.12} fill={color4} />
-      </pattern>
+      </>
     )
   }
 
-  // star_cross
   const m = scale / 2
   const a = scale * 0.25
   const r = scale * 0.35
@@ -324,14 +264,7 @@ function renderMotif(settings: SafePatternSettings, id: string) {
   const stroke = Math.max(1.2, scale * 0.025)
 
   return (
-    <pattern
-      id={id}
-      patternUnits="userSpaceOnUse"
-      width={scale}
-      height={scale}
-      patternTransform={transform}
-    >
-      <rect width={scale} height={scale} fill={color1} />
+    <>
       <rect
         x={m - a}
         y={m - a}
@@ -355,7 +288,7 @@ function renderMotif(settings: SafePatternSettings, id: string) {
       <rect x={scale - c} y={0} width={c} height={c} fill={color4} />
       <rect x={0} y={scale - c} width={c} height={c} fill={color4} />
       <rect x={scale - c} y={scale - c} width={c} height={c} fill={color4} />
-    </pattern>
+    </>
   )
 }
 
@@ -363,22 +296,35 @@ export function PatternSwatch({
   pattern,
   swatchId,
   label,
-  className,
   decorative = false,
 }: PatternSwatchProps) {
   const safe = sanitizePatternSettings(pattern)
-  const id = sanitizeSvgId(swatchId)
+  const id = `pat_${swatchId}`
+  const { motif, color1, scale, rotation } = safe
+  const height = motif === 'quarrel' ? Math.round(scale * 1.4) : scale
+  const transform = rotation === 0 ? undefined : `rotate(${rotation})`
 
   return (
     <svg
-      class={className ?? 'swatch-svg'}
+      class="swatch-svg"
       viewBox="0 0 400 400"
       preserveAspectRatio="xMidYMid slice"
       role={decorative ? undefined : 'img'}
       aria-label={decorative ? undefined : (label ?? `${safe.motif} pattern`)}
       aria-hidden={decorative ? 'true' : undefined}
     >
-      <defs>{renderMotif(safe, id)}</defs>
+      <defs>
+        <pattern
+          id={id}
+          patternUnits="userSpaceOnUse"
+          width={scale}
+          height={height}
+          patternTransform={transform}
+        >
+          <rect width={scale} height={height} fill={color1} />
+          {renderMotif(safe, height)}
+        </pattern>
+      </defs>
       <rect width="400" height="400" fill={`url(#${id})`} />
     </svg>
   )

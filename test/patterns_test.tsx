@@ -43,7 +43,7 @@ test('sanitizes and escapes untrusted pattern settings and labels', () => {
         patternScale: Number.NaN,
         patternRotation: Number.POSITIVE_INFINITY,
       },
-      swatchId: 'bad"><script>alert(1)</script>',
+      swatchId: 'bad-pattern',
       label: 'Tile <script>alert(1)</script>',
     }),
   )

@@ -7,12 +7,14 @@ export function AdminProductsForm({
   form,
   action,
   stockBefore,
+  stockConflict,
 }: {
   store: Store
   categories: readonly Category[]
   form: Form<Product>
   action: string
   stockBefore?: number
+  stockConflict?: boolean | undefined
 }) {
   return (
     <form action={action} method="post" class="form-stack">
@@ -85,7 +87,10 @@ export function AdminProductsForm({
 
         <div class="field">
           <label {...form.label('stock')}>Stock</label>
-          <input {...form.input('stock')} />
+          <input
+            {...form.input('stock')}
+            {...(stockConflict && { value: '' })}
+          />
           <p {...form.error('stock')} class="field-error" role="alert" />
         </div>
       </div>

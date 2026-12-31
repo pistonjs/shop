@@ -6,14 +6,12 @@ export function ProductsShow({
   store,
   product,
   cartCount,
-  errorMessage,
-  submittedQuantity,
+  quantityForm,
 }: {
   store: Store
   product: Product & { category: Category | null }
   cartCount: number
-  errorMessage?: string
-  submittedQuantity?: string
+  quantityForm: Form<CartQuantityForm>
 }) {
   const motifLabel = MOTIF_LABELS[product.patternMotif]
   const storePath = pathTo(StoresController, 'show', store.slug)
@@ -56,13 +54,7 @@ export function ProductsShow({
 
           <p class="product-detail-description">{product.description}</p>
 
-          {errorMessage && (
-            <p class="alert-error" role="alert">
-              {errorMessage}
-            </p>
-          )}
-
-          {product.stock > 0 ? (
+          {product.stock > 0 || quantityForm.errors('quantity').length > 0 ? (
             <form
               action={pathTo(CartItemsController, 'create', store.slug)}
               method="post"
@@ -74,16 +66,19 @@ export function ProductsShow({
                 value={String(product.id)}
               />
               <div class="field">
-                <label for="add_quantity">Quantity</label>
+                <label {...quantityForm.label('quantity')}>Quantity</label>
                 <input
-                  id="add_quantity"
+                  {...quantityForm.input('quantity')}
                   class="qty-input"
-                  name="quantity"
-                  type="number"
                   min={1}
-                  max={Math.min(MAX_CART_QUANTITY, product.stock)}
-                  value={submittedQuantity ?? '1'}
+                  max={Math.max(1, Math.min(MAX_CART_QUANTITY, product.stock))}
+                  value={quantityForm.value('quantity') ?? '1'}
                   required
+                />
+                <p
+                  {...quantityForm.error('quantity')}
+                  class="field-error"
+                  role="alert"
                 />
               </div>
               <button class="btn btn-primary" type="submit">

@@ -3,5 +3,5 @@ export function isAdminOpen(env: Cloudflare.Env): boolean {
     return env.ADMIN_OPEN === 'true'
   }
 
-  return import.meta.PISTON_SHOP_DEV_ADMIN_OPEN === true
+  return import.meta.env.DEV && import.meta.env.MODE !== 'test'
 }

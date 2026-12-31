@@ -9,7 +9,7 @@ export const PATTERN_MOTIFS = [
   'scallop',
   'lattice',
   'terrazzo',
-  'bauhaus_arcs',
+  'quarter_arc',
   'star_cross',
 ] as const
 
@@ -25,7 +25,7 @@ export const MOTIF_LABELS: Readonly<Record<PatternMotif, string>> = {
   scallop: 'Scallop',
   lattice: 'Lattice',
   terrazzo: 'Terrazzo',
-  bauhaus_arcs: 'Quarter arc',
+  quarter_arc: 'Quarter arc',
   star_cross: 'Star and cross',
 }
 
@@ -69,10 +69,4 @@ export function sanitizePatternSettings(
     : 0
 
   return { motif, color1, color2, color3, color4, scale, rotation }
-}
-
-export function sanitizeSvgId(raw: string): string {
-  const clean = raw.replace(/[^a-zA-Z0-9_-]/g, '')
-
-  return clean.length > 0 ? `pat_${clean}` : 'pat_swatch'
 }

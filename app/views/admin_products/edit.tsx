@@ -4,12 +4,14 @@ export function AdminProductsEdit({
   categories,
   form,
   stockBefore,
+  stockConflict,
 }: {
   store: Store
   product: Product
   categories: readonly Category[]
   form: Form<Product>
   stockBefore: number
+  stockConflict?: boolean | undefined
 }) {
   return (
     <AdminShell store={store} active="products">
@@ -77,6 +79,7 @@ export function AdminProductsEdit({
             product.id,
           )}
           stockBefore={stockBefore}
+          stockConflict={stockConflict}
         />
 
         <aside aria-label="Saved pattern preview">

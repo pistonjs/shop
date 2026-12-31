@@ -34,6 +34,7 @@ test('checkout happy path copies product details, decrements stock and opens an 
     {
       ...buyer,
       totalPrice: 9600,
+      currency: store.currency,
     },
     { headers: { cookie } },
   )
@@ -106,6 +107,7 @@ test('invalid checkout returns 422 with field errors, keeps stock and creates no
     '/stores/quarrel/checkout',
     {
       totalPrice: product.price,
+      currency: store.currency,
       customerName: ' ',
       customerEmail: 'not-an-email',
       shippingAddress: '123',
@@ -156,6 +158,7 @@ test('two visitors buying the last piece simultaneously only lets one order succ
       '/stores/quarrel/checkout',
       {
         totalPrice: product.price,
+        currency: store.currency,
         customerName: 'First Buyer',
         customerEmail: 'first@example.com',
         shippingAddress: '10 Dock Road, Bristol BS1 5AA',
@@ -166,6 +169,7 @@ test('two visitors buying the last piece simultaneously only lets one order succ
       '/stores/quarrel/checkout',
       {
         totalPrice: product.price,
+        currency: store.currency,
         customerName: 'Second Buyer',
         customerEmail: 'second@example.com',
         shippingAddress: '20 Dock Road, Bristol BS1 5AA',
@@ -207,7 +211,7 @@ test('checkout asks the visitor to confirm a new total after a price or quantity
 
   const oldPrice = await request.post(
     path,
-    { ...buyer, totalPrice: 2500 },
+    { ...buyer, totalPrice: 2500, currency: store.currency },
     options,
   )
   expect(oldPrice.status).toBe(422)
@@ -222,7 +226,7 @@ test('checkout asks the visitor to confirm a new total after a price or quantity
   await item.update({ quantity: 2 })
   const oldQuantity = await request.post(
     path,
-    { ...buyer, totalPrice: 2600 },
+    { ...buyer, totalPrice: 2600, currency: store.currency },
     options,
   )
   expect(oldQuantity.status).toBe(422)
@@ -232,7 +236,7 @@ test('checkout asks the visitor to confirm a new total after a price or quantity
 
   const response = await request.post(
     path,
-    { ...buyer, totalPrice: 5200 },
+    { ...buyer, totalPrice: 5200, currency: store.currency },
     options,
   )
   expect(response.status).toBe(303)
@@ -264,7 +268,11 @@ test('archiving one product rolls back checkout for every item in the cart', asy
 
   const response = await request.post(
     path,
-    { ...buyer, totalPrice: active.price + archived.price },
+    {
+      ...buyer,
+      totalPrice: active.price + archived.price,
+      currency: store.currency,
+    },
     options,
   )
 
@@ -277,4 +285,41 @@ test('archiving one product rolls back checkout for every item in the cart', asy
   expect(await CartItem.count()).toBe(2)
   expect((await active.reload()).stock).toBe(10)
   expect((await archived.reload()).stock).toBe(10)
+})
+
+test('checkout asks the visitor to confirm a new currency even when the total is unchanged', async () => {
+  const store = await StoreFactory.create({ slug: 'quarrel', currency: 'EUR' })
+  const product = await ProductFactory.create({ storeId: store.id })
+  const cart = await CartFactory.create({ storeId: store.id })
+  await CartItemFactory.create({ cartId: cart.id, productId: product.id })
+  const options = {
+    headers: { cookie: `piston_cart_${store.id}=${cart.token}` },
+  }
+  const path = '/stores/quarrel/checkout'
+  const original = { ...buyer, totalPrice: product.price, currency: 'EUR' }
+
+  const page = await request.get(path, undefined, options)
+  expect(await page.text()).toContain('name="currency" value="EUR"')
+  await store.update({ currency: 'GBP' })
+
+  const rejected = await request.post(path, original, options)
+  expect(rejected.status).toBe(422)
+  const updatedPage = await rejected.text()
+  expect(updatedPage).toContain('The price changed.')
+  expect(updatedPage).toContain('name="currency" value="GBP"')
+  expect(updatedPage).toContain('£25.00')
+  expect(await Order.count()).toBe(0)
+  expect((await product.reload()).stock).toBe(10)
+
+  const accepted = await request.post(
+    path,
+    { ...original, currency: 'GBP' },
+    options,
+  )
+  expect(accepted.status).toBe(303)
+  expect(await Order.first()).toMatchObject({
+    currency: 'GBP',
+    totalPrice: product.price,
+  })
+  expect((await product.reload()).stock).toBe(9)
 })

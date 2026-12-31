@@ -1,77 +1,69 @@
 import * as z from 'zod'
-import {
-  findOpenStoreCart,
-  findOrCreateStoreCart,
-  loadStoreCart,
-} from '../../lib/cart_store.js'
+import { cartQuantityLimit } from '../forms/cart_quantity_form.js'
+import { writeCartToken } from '../../lib/cart_cookie.js'
+import { findOpenStoreCart, loadStoreCart } from '../../lib/cart_store.js'
 import { MAX_CART_QUANTITY } from '../../lib/validation.js'
 
-const quantityLimit = `Maximum ${MAX_CART_QUANTITY} per item`
-const updateItemSchema = z.object({
-  quantity: z
-    .int()
-    .min(1, 'Enter at least 1')
-    .max(MAX_CART_QUANTITY, quantityLimit),
-})
-const addItemSchema = updateItemSchema.extend({ productId: z.int().min(1) })
+const addItemSchema = z.object({ productId: z.int().min(1) })
+
+function checkQuantity(product: Product, quantity: number): void {
+  if (quantity > MAX_CART_QUANTITY) {
+    throw new InvalidInput({ quantity: [cartQuantityLimit] })
+  }
+
+  if (product.status !== 'active') {
+    throw new InvalidInput({
+      quantity: [`${product.name} is no longer available.`],
+    })
+  }
+
+  if (quantity > product.stock) {
+    const message =
+      product.stock === 0
+        ? `${product.name} is out of stock.`
+        : `Only ${product.stock} in stock for ${product.name}.`
+    throw new InvalidInput({ quantity: [message] })
+  }
+}
 
 export class CartItemsController extends ApplicationController {
   async create() {
     const store = await Store.findBySlug(this.params.slug)
-    const input = await this.params.parse(addItemSchema)
+    const { productId } = await this.params.parse(addItemSchema)
 
-    const product = await Product.where({
-      id: input.productId,
-      storeId: store.id,
-      status: 'active',
-    })
+    const product = await Product.activeForStore(store.id)
       .include('category')
-      .first()
+      .find(productId)
 
-    if (!product) {
-      throw new RecordNotFound('Product', input.productId)
-    }
+    try {
+      const { quantity } = await this.params.parse(CartQuantityForm)
+      const cart = await findOpenStoreCart(this.c, store.id)
+      const existing = cart
+        ? await CartItem.where({ cartId: cart.id, productId }).first()
+        : null
 
-    const cart = await findOrCreateStoreCart(this.c, store)
+      checkQuantity(product, (existing?.quantity ?? 0) + quantity)
 
-    const existing = await CartItem.where({
-      cartId: cart.id,
-      productId: product.id,
-    }).first()
+      const destination =
+        cart ??
+        (await Cart.create({ storeId: store.id, token: crypto.randomUUID() }))
+      await CartItem.addQuantity(destination.id, productId, quantity)
+      if (!cart) writeCartToken(this.c, store.id, destination.token)
+    } catch (error) {
+      if (!(error instanceof InvalidInput) || !this.wantsHtml) throw error
 
-    const nextQuantity = (existing?.quantity ?? 0) + input.quantity
-
-    if (nextQuantity > MAX_CART_QUANTITY || nextQuantity > product.stock) {
-      const loaded = await loadStoreCart(this.c, store)
-      let errorMessage = quantityLimit
-      if (nextQuantity <= MAX_CART_QUANTITY) {
-        errorMessage =
-          product.stock === 0
-            ? `${product.name} is out of stock.`
-            : `Only ${product.stock} in stock for ${product.name}.`
-      }
+      const cart = await loadStoreCart(this.c, store)
 
       return this.render(
         ProductsShow,
         {
           store,
           product,
-          cartCount: loaded.itemCount,
-          errorMessage,
-          submittedQuantity: String(input.quantity),
+          cartCount: cart.itemCount,
+          quantityForm: this.form(CartQuantityForm, error),
         },
         { status: 422 },
       )
-    }
-
-    if (existing) {
-      await existing.update({ quantity: nextQuantity })
-    } else {
-      await CartItem.create({
-        cartId: cart.id,
-        productId: product.id,
-        quantity: nextQuantity,
-      })
     }
 
     return this.redirect(pathTo(CartsController, 'show', store.slug))
@@ -89,24 +81,26 @@ export class CartItemsController extends ApplicationController {
       .include('product')
       .find(this.params.id)
 
-    const input = await this.params.parse(updateItemSchema)
+    try {
+      const { quantity } = await this.params.parse(CartQuantityForm)
+      checkQuantity(item.product, quantity)
+      await item.update({ quantity })
+    } catch (error) {
+      if (!(error instanceof InvalidInput) || !this.wantsHtml) throw error
 
-    if (item.product.stock < input.quantity) {
       return this.render(
         CartsShow,
         {
           store,
           cart: await loadStoreCart(this.c, store),
-          errorMessage:
-            item.product.stock === 0
-              ? `${item.product.name} is out of stock.`
-              : `Only ${item.product.stock} in stock for ${item.product.name}.`,
+          rejectedItem: {
+            id: item.id,
+            form: this.form(CartQuantityForm, error),
+          },
         },
         { status: 422 },
       )
     }
-
-    await item.update({ quantity: input.quantity })
 
     return this.redirect(pathTo(CartsController, 'show', store.slug))
   }
