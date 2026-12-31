@@ -1,4 +1,5 @@
 import { type Child } from 'hono/jsx'
+import { APP_STYLES } from '../../lib/styles.js'
 
 export function ApplicationLayout({ children }: { children: Child }) {
   return (
@@ -6,13 +7,13 @@ export function ApplicationLayout({ children }: { children: Child }) {
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <style>{`
-          body { font: 1rem/1.5 system-ui, sans-serif; max-width: 42rem; margin: 2rem auto; padding: 0 1rem; }
-          code { font-family: ui-monospace, monospace; }
-        `}</style>
+        <style>{APP_STYLES}</style>
       </head>
       <body>
-        <main>{children}</main>
+        <a class="skip-link" href="#main-content">
+          Skip to content
+        </a>
+        {children}
       </body>
     </html>
   )

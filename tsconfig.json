@@ -12,5 +12,5 @@
     "skipLibCheck": true,
     "types": []
   },
-  "include": ["app", "config", "db", ".piston/**/*"]
+  "include": ["app", "config", "db", "lib", ".piston/**/*"]
 }
