@@ -1,0 +1,5 @@
+# pnpm blocks dependency build scripts by default; esbuild and workerd need
+# them to install their platform binaries for Vite and Cloudflare Workers.
+allowBuilds:
+  esbuild: true
+  workerd: true

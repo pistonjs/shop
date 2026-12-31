@@ -1,0 +1,16 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "noEmit": true,
+    "target": "ES2024",
+    "lib": ["ES2024"],
+    "jsx": "react-jsx",
+    "jsxImportSource": "hono/jsx",
+    "module": "Preserve",
+    "moduleDetection": "force",
+    "isolatedModules": true,
+    "skipLibCheck": true,
+    "types": []
+  },
+  "include": ["app", "config", "db", ".piston/**/*"]
+}

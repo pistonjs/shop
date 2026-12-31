@@ -1,0 +1,33 @@
+{
+  "name": "piston-shop",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "piston dev",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "piston test",
+    "typecheck": "piston types && tsc --noEmit && tsc --noEmit -p test",
+    "lint": "eslint .",
+    "routes": "piston routes",
+    "db:migrate": "piston db migrate",
+    "db:seed": "piston db seed",
+    "db:reset": "piston db reset"
+  },
+  "dependencies": {
+    "@pistonjs/core": "file:./.piston-local/pistonjs-core-0.0.0.tgz",
+    "@pistonjs/database": "file:./.piston-local/pistonjs-database-0.0.0.tgz",
+    "drizzle-orm": "^0.45.4",
+    "hono": "^5.0.5",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@pistonjs/cli": "file:./.piston-local/pistonjs-cli-0.0.0.tgz",
+    "eslint": "^10.17.0",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.77.0",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  }
+}
