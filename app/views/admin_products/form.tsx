@@ -6,17 +6,22 @@ export function AdminProductsForm({
   categories,
   form,
   action,
-  method,
+  stockBefore,
 }: {
   store: Store
   categories: readonly Category[]
   form: Form<Product>
   action: string
-  method?: 'PATCH'
+  stockBefore?: number
 }) {
   return (
     <form action={action} method="post" class="form-stack">
-      {method && <input type="hidden" name="_method" value={method} />}
+      {stockBefore !== undefined && (
+        <>
+          <input type="hidden" name="_method" value="PATCH" />
+          <input type="hidden" name="stockBefore" value={stockBefore} />
+        </>
+      )}
 
       <div class="form-grid-2">
         <div class="field">

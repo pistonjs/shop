@@ -3,6 +3,9 @@ import { currencySchema, orderStatusSchema } from '../../lib/validation.js'
 
 export class Order extends ApplicationModel.fields({
   store: belongsTo(() => Store).required(),
+  cart: belongsTo(() => Cart)
+    .required()
+    .unique(),
   token: string().required().unique().hidden(),
   orderNumber: string().required().max(32),
   status: string().required().check(orderStatusSchema).default('new'),

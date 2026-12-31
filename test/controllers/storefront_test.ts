@@ -1,3 +1,4 @@
+import { env } from 'cloudflare:workers'
 import { expect, test } from 'vitest'
 
 test('GET / lists stores with links and hides admin links when ADMIN_OPEN is unset', async () => {
@@ -124,4 +125,27 @@ test('product page renders escaped text, repeating pattern and out-of-stock stat
   expect(page).toContain('£19.50')
   expect(page).toContain('currently out of stock')
   expect(page).not.toContain('Add to cart')
+})
+
+test('only the platform home links to the admin when it is open', async () => {
+  env.ADMIN_OPEN = 'true'
+  try {
+    const store = await StoreFactory.create({ slug: 'quarrel' })
+    const product = await ProductFactory.create({ storeId: store.id })
+    const home = await request.get('/')
+    expect(await home.text()).toContain('href="/admin/quarrel"')
+
+    for (const path of [
+      '/stores/quarrel',
+      `/stores/quarrel/products/${product.slug}`,
+      '/stores/quarrel/cart',
+      '/stores/quarrel/checkout',
+    ]) {
+      const response = await request.get(path)
+      expect(response.status).toBe(200)
+      expect(await response.text()).not.toContain('href="/admin/')
+    }
+  } finally {
+    delete env.ADMIN_OPEN
+  }
 })

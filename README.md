@@ -7,8 +7,8 @@ A multi-store demo shop built with [Piston](https://github.com/pistonjs/piston),
 - **Two themed stores on one platform** (`/`, `/stores/:slug`): **Quarrel** (ceramic floor and wall tiles, priced in EUR) and **Selvedge** (printed cotton by the metre, priced in GBP). Each store sets its own accent colour with WCAG AA button and link contrast.
 - **Server-rendered inline SVG patterns**: nine seamless geometric motifs (`quarrel`, `checker`, `herringbone`, `stripe`, `scallop`, `lattice`, `terrazzo`, `bauhaus_arcs`, `star_cross`) rendered from validated product settings with no photographs.
 - **Per-store cookie carts**: unguessable cart tokens stored in `HttpOnly`, `SameSite=Lax` cookies, isolated between visitors and between stores.
-- **Atomic D1 checkout**: `CheckoutForm` (`ApplicationForm`) validation, copied order line items, an unguessable order page (`/stores/:slug/orders/:token`), and stock decremented in the same `db().batch()` as the order so concurrent checkouts cannot oversell the last piece.
-- **Local-only admin** (`/admin/:store`): order management (cancelling returns stock in one `db().batch()`), product creation, editing, pattern preview and archiving, categories, and store settings. Because Piston has no sign-in yet, the admin answers `404` unless `ADMIN_OPEN` is `true` (enabled automatically for `piston dev` only).
+- **Atomic D1 checkout**: `CheckoutForm` (`ApplicationForm`) validation, copied order line items, an unguessable order page (`/stores/:slug/orders/:token`) and one order per cart. The same D1 batch creates the order and lowers the stock. If a price changes before the visitor orders, checkout shows the new total and asks again.
+- **Local-only admin** (`/admin/:store`): order management (cancelling returns stock in one D1 batch), product creation, editing, pattern preview and archiving, categories, and store settings. Because Piston has no sign-in yet, the admin answers `404` unless `ADMIN_OPEN` is `true` (enabled automatically for `piston dev` only).
 - **Workers-runtime tests**: Vitest tests with factories running inside workerd against local D1 migrations.
 
 ## Running locally

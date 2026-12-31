@@ -1,32 +1,18 @@
 import { type Child } from 'hono/jsx'
-import {
-  accessibleLinkColor,
-  buttonTextColor,
-  sanitizeHexColor,
-} from '../../lib/color.js'
+import { storeTheme } from '../../lib/color.js'
 
 export function StoreShell({
   store,
   cartCount,
-  adminOpen = false,
   bleed = false,
   children,
 }: {
   store: Store
   cartCount: number
-  adminOpen?: boolean
   bleed?: boolean
   children: Child
 }) {
-  const accent = sanitizeHexColor(store.accentColor, '#141413')
-  const accentInk = buttonTextColor(accent)
-  const accentLink = accessibleLinkColor(accent)
-
-  const themeStyle = {
-    '--accent': accent,
-    '--accent-ink': accentInk,
-    '--accent-link': accentLink,
-  }
+  const themeStyle = storeTheme(store.accentColor)
 
   return (
     <div style={themeStyle}>
@@ -44,11 +30,6 @@ export function StoreShell({
               Cart ({cartCount})
             </a>
             <a href="/">All stores</a>
-            {adminOpen && (
-              <a href={pathTo(AdminOrdersController, 'index', store.slug)}>
-                Admin
-              </a>
-            )}
           </nav>
         </div>
       </header>

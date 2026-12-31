@@ -1,238 +1,134 @@
-import { db } from '@pistonjs/database'
-import { and, eq, sql } from 'drizzle-orm'
-import { type BatchItem } from 'drizzle-orm/batch'
-import { type Cart } from '../app/models/cart.js'
-import { CartItem } from '../app/models/cart_item.js'
+import { env } from 'cloudflare:workers'
 import { Order } from '../app/models/order.js'
-import { OrderItem } from '../app/models/order_item.js'
-import { Product } from '../app/models/product.js'
-import { type Store } from '../app/models/store.js'
-import { type LoadedCartItem } from './cart_store.js'
-import { generateToken } from './validation.js'
-
-export type PlaceOrderResult =
-  | { readonly ok: true; readonly order: Order }
-  | { readonly ok: false; readonly message: string }
-
-function makeOrderNumber(storeSlug: string): string {
-  const prefix = storeSlug
-    .replace(/[^a-z0-9]/gi, '')
-    .slice(0, 3)
-    .toUpperCase()
-    .padEnd(3, 'X')
-
-  const bytes = new Uint8Array(3)
-  crypto.getRandomValues(bytes)
-  const code = ((bytes[0]! << 16) | (bytes[1]! << 8) | bytes[2]!)
-    .toString(36)
-    .toUpperCase()
-    .slice(0, 5)
-    .padStart(5, '0')
-
-  return `${prefix}-${code}`
-}
-
-async function describeStockFailure(
-  storeId: number,
-  items: readonly LoadedCartItem[],
-): Promise<string> {
-  const productIds = items.map((entry) => entry.product.id)
-  const current = await Product.where({
-    storeId,
-    id: productIds,
-  })
-  const byId = new Map(current.map((product) => [product.id, product]))
-
-  for (const entry of items) {
-    const fresh = byId.get(entry.product.id)
-
-    if (!fresh || fresh.status !== 'active') {
-      return `${entry.product.name} is no longer available.`
-    }
-
-    if (fresh.stock === 0) {
-      return `${fresh.name} is out of stock.`
-    }
-
-    if (fresh.stock < entry.item.quantity) {
-      return `${fresh.name} has only ${fresh.stock} left in stock.`
-    }
-  }
-
-  return 'Some items in your cart no longer have enough stock.'
-}
 
 export async function placeOrder({
-  store,
-  cart,
-  items,
+  storeId,
+  cartId,
+  totalPrice,
   customerName,
   customerEmail,
   shippingAddress,
 }: {
-  store: Store
-  cart: Cart
-  items: readonly LoadedCartItem[]
+  storeId: number
+  cartId: number
+  totalPrice: number
   customerName: string
   customerEmail: string
   shippingAddress: string
-}): Promise<PlaceOrderResult> {
-  if (items.length === 0) {
-    return { ok: false, message: 'Your cart is empty.' }
-  }
+}): Promise<Order | null> {
+  const database = env.DB
+  const token = crypto.randomUUID()
+  const now = Date.now()
 
-  const ordered = [...items].sort((a, b) => a.product.id - b.product.id)
+  const insertOrder = database
+    .prepare(
+      `
+        INSERT INTO orders (
+          store_id, cart_id, token, order_number, customer_name, customer_email,
+          shipping_address, currency, total_price, created_at, updated_at
+        )
+        SELECT stores.id, carts.id, ?,
+          UPPER(SUBSTR(REPLACE(stores.slug, '-', '') || 'xxx', 1, 3)) || '-' ||
+            (SELECT COALESCE(MAX(CAST(SUBSTR(order_number, 5) AS INTEGER)), 1000) + 1
+             FROM orders WHERE store_id = stores.id),
+          ?, ?, ?, stores.currency,
+          SUM(products.price * cart_items.quantity), ?, ?
+        FROM carts
+        JOIN stores ON stores.id = carts.store_id
+        JOIN cart_items ON cart_items.cart_id = carts.id
+        JOIN products ON products.id = cart_items.product_id AND products.store_id = stores.id
+        WHERE carts.id = ? AND stores.id = ?
+        GROUP BY carts.id
+        HAVING SUM(products.price * cart_items.quantity) = ?
+        ON CONFLICT(cart_id) DO NOTHING
+      `,
+    )
+    .bind(
+      token,
+      customerName,
+      customerEmail,
+      shippingAddress,
+      now,
+      now,
+      cartId,
+      storeId,
+      totalPrice,
+    )
 
-  for (const entry of ordered) {
-    if (entry.product.status !== 'active') {
-      return {
-        ok: false,
-        message: `${entry.product.name} is no longer available.`,
-      }
-    }
+  // Only the order inserted by this submission receives items and changes stock.
+  const insertItems = database
+    .prepare(
+      `
+        INSERT INTO order_items (
+          order_id, product_id, product_name, unit_price, quantity, line_total,
+          created_at, updated_at
+        )
+        SELECT orders.id, products.id, products.name, products.price, cart_items.quantity,
+          products.price * cart_items.quantity, ?, ?
+        FROM orders
+        JOIN cart_items ON cart_items.cart_id = orders.cart_id
+        JOIN products ON products.id = cart_items.product_id AND products.store_id = orders.store_id
+        WHERE orders.token = ?
+        ORDER BY cart_items.id
+      `,
+    )
+    .bind(now, now, token)
 
-    if (entry.product.stock === 0) {
-      return { ok: false, message: `${entry.product.name} is out of stock.` }
-    }
-
-    if (entry.product.stock < entry.item.quantity) {
-      return {
-        ok: false,
-        message: `${entry.product.name} has only ${entry.product.stock} left in stock.`,
-      }
-    }
-  }
-
-  const now = new Date()
-  const token = generateToken(24)
-  const orderNumber = makeOrderNumber(store.slug)
-  const totalPrice = ordered.reduce((sum, entry) => sum + entry.lineTotal, 0)
-
-  const stockUpdates = ordered.map((entry) =>
-    db()
-      .update(Product.table)
-      .set({
-        stock: sql`CASE WHEN ${Product.table.status} = 'active' THEN ${Product.table.stock} - ${entry.item.quantity} ELSE -1 END`,
-        updatedAt: now,
-      })
-      .where(
-        and(
-          eq(Product.table.id, entry.product.id),
-          eq(Product.table.storeId, store.id),
-        ),
-      ),
-  )
-
-  const insertOrder = db().insert(Order.table).values({
-    storeId: store.id,
-    token,
-    orderNumber,
-    status: 'new',
-    customerName,
-    customerEmail,
-    shippingAddress,
-    currency: store.currency,
-    totalPrice,
-    createdAt: now,
-    updatedAt: now,
-  })
-
-  const insertItems = ordered.map((entry) =>
-    db()
-      .insert(OrderItem.table)
-      .values({
-        orderId: sql`(SELECT id FROM orders WHERE token = ${token})`,
-        productId: entry.product.id,
-        productName: entry.product.name,
-        unitPrice: entry.product.price,
-        quantity: entry.item.quantity,
-        lineTotal: entry.lineTotal,
-        createdAt: now,
-        updatedAt: now,
-      }),
-  )
-
-  const clearCart = db()
-    .delete(CartItem.table)
-    .where(eq(CartItem.table.cartId, cart.id))
-
-  const [firstStockUpdate, ...otherStockUpdates] = stockUpdates
-
-  if (!firstStockUpdate) {
-    return { ok: false, message: 'Your cart is empty.' }
-  }
-
-  const statements: [BatchItem<'sqlite'>, ...BatchItem<'sqlite'>[]] = [
-    firstStockUpdate,
-    ...otherStockUpdates,
-    insertOrder,
-    ...insertItems,
-    clearCart,
-  ]
+  const lowerStock = database
+    .prepare(
+      `
+        UPDATE products
+        SET stock = CASE WHEN products.status = 'active'
+          THEN products.stock - order_items.quantity ELSE -1 END,
+          updated_at = ?
+        FROM order_items JOIN orders ON orders.id = order_items.order_id
+        WHERE orders.token = ? AND products.id = order_items.product_id
+      `,
+    )
+    .bind(now, token)
 
   try {
-    await db().batch(statements)
+    await database.batch([insertOrder, insertItems, lowerStock])
   } catch (error) {
-    if (
-      error instanceof Error &&
-      error.message.includes('Insufficient stock')
-    ) {
-      const message = await describeStockFailure(store.id, ordered)
-
-      return { ok: false, message }
+    // The stock trigger aborts the whole batch.
+    if (!(
+      error instanceof Error && error.message.includes('Insufficient stock')
+    )) {
+      throw error
     }
-
-    throw error
   }
 
-  const created = await Order.where({ storeId: store.id, token }).first()
-
-  if (!created) {
-    throw new Error('Order was not found after batch commit.')
-  }
-
-  return { ok: true, order: created }
+  return Order.where({ storeId, cartId }).first()
 }
 
 export async function cancelOrderAndReturnStock(order: Order): Promise<void> {
-  if (order.status === 'cancelled') return
+  const database = env.DB
+  const now = Date.now()
 
-  const items = await OrderItem.where({ orderId: order.id }).order('id', 'asc')
-  const now = new Date()
-
-  const restockStatements = items
-    .filter((item) => item.productId !== null)
-    .map((item) =>
-      db()
-        .update(Product.table)
-        .set({
-          stock: sql`${Product.table.stock} + ${item.quantity}`,
-          updatedAt: now,
-        })
-        .where(
-          and(
-            eq(Product.table.id, item.productId!),
-            eq(Product.table.storeId, order.storeId),
-            sql`EXISTS (SELECT 1 FROM orders WHERE id = ${order.id} AND status != 'cancelled')`,
-          ),
-        ),
+  const returnStock = database
+    .prepare(
+      `
+        UPDATE products
+        SET stock = products.stock + returned.quantity, updated_at = ?
+        FROM (
+          SELECT product_id, SUM(quantity) AS quantity
+          FROM order_items WHERE order_id = ?
+          GROUP BY product_id
+        ) AS returned
+        WHERE products.id = returned.product_id AND products.store_id = ?
+          AND EXISTS (SELECT 1 FROM orders WHERE id = ? AND status != 'cancelled')
+      `,
     )
+    .bind(now, order.id, order.storeId, order.id)
 
-  const markCancelled = db()
-    .update(Order.table)
-    .set({ status: 'cancelled', updatedAt: now })
-    .where(
-      and(
-        eq(Order.table.id, order.id),
-        sql`${Order.table.status} != 'cancelled'`,
-      ),
+  const markCancelled = database
+    .prepare(
+      `
+        UPDATE orders SET status = 'cancelled', updated_at = ?
+        WHERE id = ? AND status != 'cancelled'
+      `,
     )
+    .bind(now, order.id)
 
-  const [firstRestock, ...otherRestocks] = restockStatements
-  const statements: [BatchItem<'sqlite'>, ...BatchItem<'sqlite'>[]] =
-    firstRestock
-      ? [firstRestock, ...otherRestocks, markCancelled]
-      : [markCancelled]
-
-  await db().batch(statements)
+  await database.batch([returnStock, markCancelled])
 }

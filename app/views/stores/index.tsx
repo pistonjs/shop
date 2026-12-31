@@ -1,8 +1,4 @@
-import {
-  accessibleLinkColor,
-  buttonTextColor,
-  sanitizeHexColor,
-} from '../../../lib/color.js'
+import { storeTheme } from '../../../lib/color.js'
 
 interface StoreEntry {
   readonly store: Store
@@ -47,12 +43,7 @@ export function StoresIndex({
         ) : (
           <div class="stores-list">
             {entries.map(({ store, productCount, samples }) => {
-              const accent = sanitizeHexColor(store.accentColor, '#141413')
-              const themeStyle = {
-                '--accent': accent,
-                '--accent-ink': buttonTextColor(accent),
-                '--accent-link': accessibleLinkColor(accent),
-              }
+              const themeStyle = storeTheme(store.accentColor)
 
               return (
                 <article key={store.id} class="store-entry" style={themeStyle}>

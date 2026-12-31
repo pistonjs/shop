@@ -1,9 +1,4 @@
-import {
-  accessibleLinkColor,
-  buttonTextColor,
-  contrastRatio,
-  sanitizeHexColor,
-} from '../../../lib/color.js'
+import { contrastRatio, storeTheme } from '../../../lib/color.js'
 import { CURRENCIES } from '../../../lib/validation.js'
 
 export function AdminSettingsEdit({
@@ -13,9 +8,11 @@ export function AdminSettingsEdit({
   store: Store
   form: Form<Store>
 }) {
-  const accent = sanitizeHexColor(store.accentColor, '#141413')
-  const ink = buttonTextColor(accent)
-  const link = accessibleLinkColor(accent)
+  const {
+    '--accent': accent,
+    '--accent-ink': ink,
+    '--accent-link': link,
+  } = storeTheme(store.accentColor)
   const ratio = contrastRatio(accent, ink).toFixed(1)
 
   return (

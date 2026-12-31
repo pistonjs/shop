@@ -14,3 +14,11 @@ test('creates an order and hides its token from JSON serialization', async () =>
   expect(serialized.orderNumber).toBe(order.orderNumber)
   expect(serialized.token).toBeUndefined()
 })
+
+test('a cart can belong to only one order', async () => {
+  const order = await OrderFactory.create()
+
+  await expect(
+    OrderFactory.create({ cartId: order.cartId }),
+  ).rejects.toMatchObject({ errors: { cartId: ['Already taken'] } })
+})

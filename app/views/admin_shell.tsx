@@ -1,9 +1,5 @@
 import { type Child } from 'hono/jsx'
-import {
-  accessibleLinkColor,
-  buttonTextColor,
-  sanitizeHexColor,
-} from '../../lib/color.js'
+import { storeTheme } from '../../lib/color.js'
 
 type AdminSection = 'orders' | 'products' | 'categories' | 'settings'
 
@@ -16,12 +12,7 @@ export function AdminShell({
   active: AdminSection
   children: Child
 }) {
-  const accent = sanitizeHexColor(store.accentColor, '#141413')
-  const themeStyle = {
-    '--accent': accent,
-    '--accent-ink': buttonTextColor(accent),
-    '--accent-link': accessibleLinkColor(accent),
-  }
+  const themeStyle = storeTheme(store.accentColor)
 
   return (
     <div style={themeStyle}>

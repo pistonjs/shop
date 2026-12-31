@@ -4,19 +4,15 @@ export function OrdersShow({
   store,
   order,
   items,
-  productById,
   cartCount,
-  adminOpen,
 }: {
   store: Store
   order: Order
-  items: readonly OrderItem[]
-  productById: ReadonlyMap<number, Product>
+  items: readonly (OrderItem & { product: Product | null })[]
   cartCount: number
-  adminOpen: boolean
 }) {
   return (
-    <StoreShell store={store} cartCount={cartCount} adminOpen={adminOpen}>
+    <StoreShell store={store} cartCount={cartCount}>
       <title>
         Order {order.orderNumber} | {store.name}
       </title>
@@ -43,10 +39,6 @@ export function OrdersShow({
         </dd>
         <dt>Name</dt>
         <dd>{order.customerName}</dd>
-        <dt>Email</dt>
-        <dd>{order.customerEmail}</dd>
-        <dt>Shipping address</dt>
-        <dd style={{ whiteSpace: 'pre-line' }}>{order.shippingAddress}</dd>
       </dl>
 
       <h2>Items</h2>
@@ -61,38 +53,31 @@ export function OrdersShow({
             </tr>
           </thead>
           <tbody>
-            {items.map((item) => {
-              const product =
-                item.productId !== null
-                  ? productById.get(item.productId)
-                  : undefined
-
-              return (
-                <tr key={item.id}>
-                  <td>
-                    <div class="cell-item">
-                      {product && (
-                        <div class="swatch-thumb-sm">
-                          <PatternSwatch
-                            pattern={product}
-                            swatchId={`order-${item.id}`}
-                            decorative
-                          />
-                        </div>
-                      )}
-                      <span>{item.productName}</span>
-                    </div>
-                  </td>
-                  <td class="num">
-                    {formatPrice(item.unitPrice, order.currency)}
-                  </td>
-                  <td class="num">{item.quantity}</td>
-                  <td class="num">
-                    {formatPrice(item.lineTotal, order.currency)}
-                  </td>
-                </tr>
-              )
-            })}
+            {items.map((item) => (
+              <tr key={item.id}>
+                <td>
+                  <div class="cell-item">
+                    {item.product && (
+                      <div class="swatch-thumb-sm">
+                        <PatternSwatch
+                          pattern={item.product}
+                          swatchId={`order-${item.id}`}
+                          decorative
+                        />
+                      </div>
+                    )}
+                    <span>{item.productName}</span>
+                  </div>
+                </td>
+                <td class="num">
+                  {formatPrice(item.unitPrice, order.currency)}
+                </td>
+                <td class="num">{item.quantity}</td>
+                <td class="num">
+                  {formatPrice(item.lineTotal, order.currency)}
+                </td>
+              </tr>
+            ))}
           </tbody>
           <tfoot>
             <tr>

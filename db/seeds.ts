@@ -1,5 +1,3 @@
-import { generateToken } from '../lib/validation.js'
-
 const quarrel = await Store.create({
   name: 'Quarrel',
   slug: 'quarrel',
@@ -262,7 +260,10 @@ await Product.create({
 
 const quarrelOrder1 = await Order.create({
   storeId: quarrel.id,
-  token: generateToken(24),
+  cartId: (
+    await Cart.create({ storeId: quarrel.id, token: crypto.randomUUID() })
+  ).id,
+  token: crypto.randomUUID(),
   orderNumber: 'QRL-1001',
   status: 'shipped',
   customerName: 'Hannah Lind',
@@ -292,7 +293,10 @@ await OrderItem.create({
 
 const quarrelOrder2 = await Order.create({
   storeId: quarrel.id,
-  token: generateToken(24),
+  cartId: (
+    await Cart.create({ storeId: quarrel.id, token: crypto.randomUUID() })
+  ).id,
+  token: crypto.randomUUID(),
   orderNumber: 'QRL-1002',
   status: 'new',
   customerName: 'Tomasz Kowalski',
@@ -491,7 +495,10 @@ await Product.create({
 
 const selvedgeOrder1 = await Order.create({
   storeId: selvedge.id,
-  token: generateToken(24),
+  cartId: (
+    await Cart.create({ storeId: selvedge.id, token: crypto.randomUUID() })
+  ).id,
+  token: crypto.randomUUID(),
   orderNumber: 'SLV-1001',
   status: 'packed',
   customerName: 'Nadia Benali',

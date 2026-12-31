@@ -18,19 +18,17 @@ export function StoresShow({
   activeCategory,
   products,
   cartCount,
-  adminOpen,
 }: {
   store: Store
   categories: readonly Category[]
   activeCategory: Category | null
   products: readonly (Product & { category: Category | null })[]
   cartCount: number
-  adminOpen: boolean
 }) {
   const storePath = pathTo(StoresController, 'show', store.slug)
 
   return (
-    <StoreShell store={store} cartCount={cartCount} adminOpen={adminOpen}>
+    <StoreShell store={store} cartCount={cartCount}>
       <title>
         {activeCategory ? `${activeCategory.name} | ${store.name}` : store.name}
       </title>

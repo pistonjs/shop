@@ -49,14 +49,11 @@ export interface SafePatternSettings {
   readonly rotation: number
 }
 
-const validMotifs = new Set<string>(PATTERN_MOTIFS)
-
 export function sanitizePatternSettings(
   input: PatternInput,
 ): SafePatternSettings {
-  const motif: PatternMotif = validMotifs.has(input.patternMotif)
-    ? (input.patternMotif as PatternMotif)
-    : 'quarrel'
+  const motif =
+    patternMotifSchema.safeParse(input.patternMotif).data ?? 'quarrel'
 
   const color1 = sanitizeHexColor(input.patternColor1, '#f2f1ed')
   const color2 = sanitizeHexColor(input.patternColor2, '#243038')

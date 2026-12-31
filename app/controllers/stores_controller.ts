@@ -69,7 +69,6 @@ export class StoresController extends ApplicationController {
       activeCategory,
       products,
       cartCount: cart.itemCount,
-      adminOpen: isAdminOpen(this.c.env),
     })
   }
 }

@@ -1,15 +1,19 @@
 import * as z from 'zod'
-import { isAdminOpen } from '../../lib/admin_gate.js'
-import { findOrCreateStoreCart, loadStoreCart } from '../../lib/cart_store.js'
+import {
+  findOpenStoreCart,
+  findOrCreateStoreCart,
+  loadStoreCart,
+} from '../../lib/cart_store.js'
+import { MAX_CART_QUANTITY } from '../../lib/validation.js'
 
-const addItemSchema = z.object({
-  productId: z.int().min(1),
-  quantity: z.int().min(1, 'Enter at least 1').max(99, 'Maximum 99 per item'),
-})
-
+const quantityLimit = `Maximum ${MAX_CART_QUANTITY} per item`
 const updateItemSchema = z.object({
-  quantity: z.int().min(1, 'Enter at least 1').max(99, 'Maximum 99 per item'),
+  quantity: z
+    .int()
+    .min(1, 'Enter at least 1')
+    .max(MAX_CART_QUANTITY, quantityLimit),
 })
+const addItemSchema = updateItemSchema.extend({ productId: z.int().min(1) })
 
 export class CartItemsController extends ApplicationController {
   async create() {
@@ -37,12 +41,15 @@ export class CartItemsController extends ApplicationController {
 
     const nextQuantity = (existing?.quantity ?? 0) + input.quantity
 
-    if (product.stock === 0 || nextQuantity > product.stock) {
+    if (nextQuantity > MAX_CART_QUANTITY || nextQuantity > product.stock) {
       const loaded = await loadStoreCart(this.c, store)
-      const errorMessage =
-        product.stock === 0
-          ? `${product.name} is out of stock.`
-          : `Only ${product.stock} in stock for ${product.name}.`
+      let errorMessage = quantityLimit
+      if (nextQuantity <= MAX_CART_QUANTITY) {
+        errorMessage =
+          product.stock === 0
+            ? `${product.name} is out of stock.`
+            : `Only ${product.stock} in stock for ${product.name}.`
+      }
 
       return this.render(
         ProductsShow,
@@ -50,7 +57,6 @@ export class CartItemsController extends ApplicationController {
           store,
           product,
           cartCount: loaded.itemCount,
-          adminOpen: isAdminOpen(this.c.env),
           errorMessage,
           submittedQuantity: String(input.quantity),
         },
@@ -73,13 +79,13 @@ export class CartItemsController extends ApplicationController {
 
   async update() {
     const store = await Store.findBySlug(this.params.slug)
-    const loaded = await loadStoreCart(this.c, store)
+    const cart = await findOpenStoreCart(this.c, store.id)
 
-    if (!loaded.cart) {
+    if (!cart) {
       throw new RecordNotFound('CartItem', this.params.id)
     }
 
-    const item = await CartItem.where({ cartId: loaded.cart.id })
+    const item = await CartItem.where({ cartId: cart.id })
       .include('product')
       .find(this.params.id)
 
@@ -90,8 +96,7 @@ export class CartItemsController extends ApplicationController {
         CartsShow,
         {
           store,
-          cart: loaded,
-          adminOpen: isAdminOpen(this.c.env),
+          cart: await loadStoreCart(this.c, store),
           errorMessage:
             item.product.stock === 0
               ? `${item.product.name} is out of stock.`
@@ -108,15 +113,13 @@ export class CartItemsController extends ApplicationController {
 
   async destroy() {
     const store = await Store.findBySlug(this.params.slug)
-    const loaded = await loadStoreCart(this.c, store)
+    const cart = await findOpenStoreCart(this.c, store.id)
 
-    if (!loaded.cart) {
+    if (!cart) {
       throw new RecordNotFound('CartItem', this.params.id)
     }
 
-    const item = await CartItem.where({ cartId: loaded.cart.id }).find(
-      this.params.id,
-    )
+    const item = await CartItem.where({ cartId: cart.id }).find(this.params.id)
     await item.destroy()
 
     return this.redirect(pathTo(CartsController, 'show', store.slug))

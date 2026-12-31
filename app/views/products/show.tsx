@@ -1,26 +1,25 @@
 import { formatPrice } from '../../../lib/money.js'
-import { MOTIF_LABELS, sanitizePatternSettings } from '../../../lib/patterns.js'
+import { MOTIF_LABELS } from '../../../lib/patterns.js'
+import { MAX_CART_QUANTITY } from '../../../lib/validation.js'
 
 export function ProductsShow({
   store,
   product,
   cartCount,
-  adminOpen,
   errorMessage,
   submittedQuantity,
 }: {
   store: Store
   product: Product & { category: Category | null }
   cartCount: number
-  adminOpen: boolean
   errorMessage?: string
   submittedQuantity?: string
 }) {
-  const safePattern = sanitizePatternSettings(product)
+  const motifLabel = MOTIF_LABELS[product.patternMotif]
   const storePath = pathTo(StoresController, 'show', store.slug)
 
   return (
-    <StoreShell store={store} cartCount={cartCount} adminOpen={adminOpen} bleed>
+    <StoreShell store={store} cartCount={cartCount} bleed>
       <title>
         {product.name} | {store.name}
       </title>
@@ -30,7 +29,7 @@ export function ProductsShow({
           <PatternSwatch
             pattern={product}
             swatchId={`detail-${product.id}`}
-            label={`${product.name}, ${MOTIF_LABELS[safePattern.motif]} repeating pattern`}
+            label={`${product.name}, ${motifLabel} repeating pattern`}
           />
         </div>
 
@@ -82,7 +81,7 @@ export function ProductsShow({
                   name="quantity"
                   type="number"
                   min={1}
-                  max={Math.min(99, product.stock)}
+                  max={Math.min(MAX_CART_QUANTITY, product.stock)}
                   value={submittedQuantity ?? '1'}
                   required
                 />
@@ -104,7 +103,7 @@ export function ProductsShow({
               {product.stock > 0 ? `${product.stock} in stock` : 'Out of stock'}
             </dd>
             <dt>Pattern</dt>
-            <dd>{MOTIF_LABELS[safePattern.motif]}</dd>
+            <dd>{motifLabel}</dd>
           </dl>
         </div>
       </div>

@@ -63,6 +63,7 @@ test('maintains WCAG AA contrast for any shopkeeper accent colour', () => {
     '#1d4e4f',
     '#9e3422',
     '#f5d547',
+    '#777777',
     '#ffffff',
     '#000000',
     '#7fd1ae',
@@ -77,6 +78,7 @@ test('maintains WCAG AA contrast for any shopkeeper accent colour', () => {
     expect(contrastRatio(linkColor, '#ffffff')).toBeGreaterThanOrEqual(4.5)
   }
 
-  expect(buttonTextColor('#f5d547')).toBe('#111111')
+  expect(buttonTextColor('#777777')).toBe('#000000')
+  expect(buttonTextColor('#f5d547')).toBe('#000000')
   expect(buttonTextColor('#1d4e4f')).toBe('#ffffff')
 })

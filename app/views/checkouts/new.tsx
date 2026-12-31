@@ -5,18 +5,16 @@ export function CheckoutsNew({
   store,
   cart,
   form,
-  adminOpen,
 }: {
   store: Store
   cart: LoadedCart
   form: Form<CheckoutForm>
-  adminOpen: boolean
 }) {
-  const baseErrors = form.errors('base')
+  const baseErrors = [...form.errors('base'), ...form.errors('totalPrice')]
   const storePath = pathTo(StoresController, 'show', store.slug)
 
   return (
-    <StoreShell store={store} cartCount={cart.itemCount} adminOpen={adminOpen}>
+    <StoreShell store={store} cartCount={cart.itemCount}>
       <title>Checkout | {store.name}</title>
 
       <h1>Checkout</h1>
@@ -54,6 +52,7 @@ export function CheckoutsNew({
             method="post"
             class="form-stack"
           >
+            <input type="hidden" name="totalPrice" value={cart.subtotal} />
             <h2>Shipping details</h2>
 
             <div class="field">

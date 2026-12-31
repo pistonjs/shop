@@ -1,6 +1,7 @@
 import { patternMotifSchema } from '../../lib/patterns.js'
 import {
   hexColorSchema,
+  MAX_PRODUCT_STOCK,
   productStatusSchema,
   slugSchema,
 } from '../../lib/validation.js'
@@ -12,7 +13,7 @@ export class Product extends ApplicationModel.fields({
   slug: string().required().max(80).check(slugSchema),
   description: text().required().max(2000),
   price: integer().required().min(1).max(100_000_000),
-  stock: integer().required().min(0).max(1_000_000),
+  stock: integer().required().min(0).max(MAX_PRODUCT_STOCK),
   status: string().required().check(productStatusSchema).default('draft'),
   patternMotif: string()
     .required()

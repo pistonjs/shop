@@ -95,6 +95,7 @@ test('admin shows the no-sign-in notice and updates order status, returning stoc
     status: 'packed',
   })
   expect(reopen.status).toBe(422)
+  expect(await reopen.text()).toContain('Cancelled orders cannot be reopened')
   expect((await order.reload()).status).toBe('cancelled')
 })
 
@@ -235,5 +236,5 @@ test('admin manages categories and store settings', async () => {
   const storefront = await (await request.get('/stores/quarrel-studio')).text()
   expect(storefront).toContain('Quarrel Studio')
   expect(storefront).toContain('--accent:#f5d547')
-  expect(storefront).toContain('--accent-ink:#111111')
+  expect(storefront).toContain('--accent-ink:#000000')
 })

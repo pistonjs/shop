@@ -1,21 +1,20 @@
 import { type LoadedCart } from '../../../lib/cart_store.js'
 import { formatPrice } from '../../../lib/money.js'
+import { MAX_CART_QUANTITY } from '../../../lib/validation.js'
 
 export function CartsShow({
   store,
   cart,
-  adminOpen,
   errorMessage,
 }: {
   store: Store
   cart: LoadedCart
-  adminOpen: boolean
   errorMessage?: string
 }) {
   const storePath = pathTo(StoresController, 'show', store.slug)
 
   return (
-    <StoreShell store={store} cartCount={cart.itemCount} adminOpen={adminOpen}>
+    <StoreShell store={store} cartCount={cart.itemCount}>
       <title>Cart | {store.name}</title>
 
       <h1>Cart</h1>
@@ -109,7 +108,10 @@ export function CartsShow({
                           name="quantity"
                           type="number"
                           min={1}
-                          max={Math.max(1, Math.min(99, product.stock))}
+                          max={Math.max(
+                            1,
+                            Math.min(MAX_CART_QUANTITY, product.stock),
+                          )}
                           value={String(item.quantity)}
                           required
                         />

@@ -1,17 +1,14 @@
 import { type Context } from 'hono'
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 
-const TOKEN_RE = /^[0-9a-f]{32,128}$/
 const THIRTY_DAYS = 60 * 60 * 24 * 30
 
-export function cartCookieName(storeId: number): string {
+function cartCookieName(storeId: number): string {
   return `piston_cart_${storeId}`
 }
 
 export function readCartToken(c: Context, storeId: number): string | undefined {
-  const value = getCookie(c, cartCookieName(storeId))
-
-  return value !== undefined && TOKEN_RE.test(value) ? value : undefined
+  return getCookie(c, cartCookieName(storeId))
 }
 
 export function writeCartToken(

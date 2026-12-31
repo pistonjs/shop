@@ -1,4 +1,3 @@
-import { isAdminOpen } from '../../lib/admin_gate.js'
 import { loadStoreCart } from '../../lib/cart_store.js'
 
 export class CartsController extends ApplicationController {
@@ -9,7 +8,6 @@ export class CartsController extends ApplicationController {
     return this.render(CartsShow, {
       store,
       cart,
-      adminOpen: isAdminOpen(this.c.env),
     })
   }
 }

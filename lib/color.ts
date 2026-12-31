@@ -1,23 +1,17 @@
-const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/
+import { hexColorSchema } from './validation.js'
 
 export function sanitizeHexColor(
   value: string | null | undefined,
   fallback: string,
 ): string {
-  if (typeof value === 'string' && HEX_COLOR_RE.test(value.trim())) {
-    return value.trim().toLowerCase()
-  }
-
-  return fallback
+  return hexColorSchema.safeParse(value).data ?? fallback
 }
 
 function parseRgb(hex: string): readonly [number, number, number] {
-  const clean = sanitizeHexColor(hex, '#141413')
-
   return [
-    Number.parseInt(clean.slice(1, 3), 16),
-    Number.parseInt(clean.slice(3, 5), 16),
-    Number.parseInt(clean.slice(5, 7), 16),
+    Number.parseInt(hex.slice(1, 3), 16),
+    Number.parseInt(hex.slice(3, 5), 16),
+    Number.parseInt(hex.slice(5, 7), 16),
   ]
 }
 
@@ -29,7 +23,7 @@ function channelLuminance(channel: number): number {
     : ((normalized + 0.055) / 1.055) ** 2.4
 }
 
-export function relativeLuminance(hex: string): number {
+function relativeLuminance(hex: string): number {
   const [r, g, b] = parseRgb(hex)
 
   return (
@@ -48,13 +42,25 @@ export function contrastRatio(hexA: string, hexB: string): number {
   return (lighter + 0.05) / (darker + 0.05)
 }
 
-/** Chooses black or white button text to meet WCAG AA contrast on any accent. */
-export function buttonTextColor(backgroundHex: string): '#ffffff' | '#111111' {
-  const safe = sanitizeHexColor(backgroundHex, '#141413')
-  const whiteContrast = contrastRatio(safe, '#ffffff')
-  const blackContrast = contrastRatio(safe, '#111111')
+export function buttonTextColor(backgroundHex: string): '#ffffff' | '#000000' {
+  const whiteContrast = contrastRatio(backgroundHex, '#ffffff')
+  const blackContrast = contrastRatio(backgroundHex, '#000000')
 
-  return whiteContrast >= blackContrast ? '#ffffff' : '#111111'
+  return whiteContrast >= blackContrast ? '#ffffff' : '#000000'
+}
+
+export function storeTheme(accentColor: string): {
+  '--accent': string
+  '--accent-ink': string
+  '--accent-link': string
+} {
+  const accent = sanitizeHexColor(accentColor, '#141413')
+
+  return {
+    '--accent': accent,
+    '--accent-ink': buttonTextColor(accent),
+    '--accent-link': accessibleLinkColor(accent),
+  }
 }
 
 function toHex(r: number, g: number, b: number): string {
@@ -68,11 +74,9 @@ function toHex(r: number, g: number, b: number): string {
 
 /** Darkens light accent colours when used as text links on a white surface. */
 export function accessibleLinkColor(accentHex: string): string {
-  const safe = sanitizeHexColor(accentHex, '#141413')
+  if (contrastRatio(accentHex, '#ffffff') >= 4.5) return accentHex
 
-  if (contrastRatio(safe, '#ffffff') >= 4.5) return safe
-
-  const [r, g, b] = parseRgb(safe)
+  const [r, g, b] = parseRgb(accentHex)
   let low = 0
   let high = 1
 

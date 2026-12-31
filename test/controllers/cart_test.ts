@@ -144,3 +144,22 @@ test('cart tokens are isolated between visitors and between stores', async () =>
   expect(selvedgeCookie).toContain(`piston_cart_${selvedge.id}=`)
   expect(selvedgeCookie).not.toBe(cookieA)
 })
+
+test('adding past 99 reports the quantity limit even when stock is also too low', async () => {
+  const store = await StoreFactory.create({ slug: 'quarrel' })
+  const product = await ProductFactory.create({ storeId: store.id, stock: 95 })
+  const add = await request.post('/stores/quarrel/cart/items', {
+    productId: product.id,
+    quantity: 90,
+  })
+
+  const response = await request.post(
+    '/stores/quarrel/cart/items',
+    { productId: product.id, quantity: 10 },
+    { headers: { cookie: extractCookiePair(add) } },
+  )
+
+  expect(response.status).toBe(422)
+  expect(await response.text()).toContain('Maximum 99 per item')
+  expect(await CartItem.first()).toMatchObject({ quantity: 90 })
+})
