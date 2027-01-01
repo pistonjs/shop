@@ -1,19 +1,20 @@
-import { type StoreView } from '../../models/store_profile.js'
 import { formatPrice } from '../../../lib/money.js'
 
 export function OrdersShow({
   store,
+  slug,
   order,
   items,
   cartCount,
 }: {
-  store: StoreView
+  store: StoreProfile
+  slug: string
   order: Order
   items: readonly (OrderItem & { product: Product | null })[]
   cartCount: number
 }) {
   return (
-    <StoreShell store={store} cartCount={cartCount}>
+    <StoreShell store={store} slug={slug} cartCount={cartCount}>
       <title>
         Order {order.orderNumber} | {store.name}
       </title>
@@ -94,7 +95,7 @@ export function OrdersShow({
       <p style={{ marginTop: '1.75rem' }}>
         <a
           class="btn btn-primary"
-          href={pathTo(StoresController, 'show', store.slug)}
+          href={pathTo(StoresController, 'show', slug)}
         >
           Back to {store.name}
         </a>

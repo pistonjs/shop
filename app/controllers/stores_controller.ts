@@ -17,7 +17,8 @@ export class StoresController extends ApplicationController {
   }
 
   async show() {
-    const store = await StoreProfile.forSlug(this.params.slug)
+    const slug = this.params.slug
+    const store = await StoreProfile.current()
     const { category: categorySlug } = await this.params.parse(filterSchema)
     const categories = await Category.order('name', 'asc')
 
@@ -35,11 +36,12 @@ export class StoresController extends ApplicationController {
 
     const [products, cart] = await Promise.all([
       query.order('id', 'asc').include('category'),
-      Cart.loadOpen(readCartToken(this.c, store.objectId)),
+      Cart.loadOpen(readCartToken(this.c, Store.current().id)),
     ])
 
     return this.render(StoresShow, {
       store,
+      slug,
       categories,
       activeCategory,
       products,

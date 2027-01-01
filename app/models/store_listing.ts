@@ -53,36 +53,16 @@ export class StoreListing extends ApplicationModel.fields({
     productCount: number
     samples: readonly SamplePattern[]
   }): Promise<void> {
-    const samplePatterns = JSON.stringify(values.samples.slice(0, 3))
-    const now = new Date()
-    const { table } = this
+    const { objectId, samples, ...listing } = values
+    const fields = {
+      ...listing,
+      samplePatterns: JSON.stringify(samples.slice(0, 3)),
+      updatedAt: new Date(),
+    }
 
     await db()
-      .insert(table)
-      .values({
-        objectId: values.objectId,
-        slug: values.slug,
-        name: values.name,
-        tagline: values.tagline,
-        currency: values.currency,
-        accentColor: values.accentColor,
-        productCount: values.productCount,
-        samplePatterns,
-        createdAt: now,
-        updatedAt: now,
-      })
-      .onConflictDoUpdate({
-        target: table.objectId,
-        set: {
-          slug: values.slug,
-          name: values.name,
-          tagline: values.tagline,
-          currency: values.currency,
-          accentColor: values.accentColor,
-          productCount: values.productCount,
-          samplePatterns,
-          updatedAt: now,
-        },
-      })
+      .insert(this.table)
+      .values({ ...fields, objectId, createdAt: fields.updatedAt })
+      .onConflictDoUpdate({ target: this.table.objectId, set: fields })
   }
 }

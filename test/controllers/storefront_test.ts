@@ -10,13 +10,14 @@ test('GET / lists stores with links and hides admin links when ADMIN_OPEN is uns
     currency: 'EUR',
   })
 
-  await runInObject(Store, quarrel.id, () =>
-    ProductFactory.create({
+  await runInObject(Store, quarrel.id, async () => {
+    await ProductFactory.create({
       name: 'Ochre Lozenge',
       slug: 'ochre-lozenge',
       status: 'active',
-    }),
-  )
+    })
+    await PublishListingJob.later()
+  })
   await runJobs()
 
   const response = await request.get('/')
@@ -128,11 +129,11 @@ test('only the platform home links to the admin when it is open', async () => {
   env.ADMIN_OPEN = 'true'
   try {
     const store = await createStore({ slug: 'quarrel' })
-    const productSlug = await runInObject(
-      Store,
-      store.id,
-      async () => (await ProductFactory.create()).slug,
-    )
+    const productSlug = await runInObject(Store, store.id, async () => {
+      const product = await ProductFactory.create()
+      await PublishListingJob.later()
+      return product.slug
+    })
     await runJobs()
 
     const home = await request.get('/')

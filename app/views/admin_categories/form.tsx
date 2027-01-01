@@ -1,12 +1,12 @@
-import { type StoreView } from '../../models/store_profile.js'
-
 export function AdminCategoriesForm({
   store,
+  slug,
   form,
   action,
   method,
 }: {
-  store: StoreView
+  store: StoreProfile
+  slug: string
   form: Form<Category>
   action: string
   method?: 'PATCH'
@@ -34,10 +34,7 @@ export function AdminCategoriesForm({
         <button class="btn btn-primary" type="submit">
           Save category
         </button>
-        <a
-          class="btn"
-          href={pathTo(AdminCategoriesController, 'index', store.slug)}
-        >
+        <a class="btn" href={pathTo(AdminCategoriesController, 'index', slug)}>
           Back to categories
         </a>
       </div>

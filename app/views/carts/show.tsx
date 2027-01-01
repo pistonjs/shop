@@ -1,21 +1,22 @@
 import { type LoadedCart } from '../../models/cart.js'
-import { type StoreView } from '../../models/store_profile.js'
 import { formatPrice } from '../../../lib/money.js'
 import { MAX_CART_QUANTITY } from '../../../lib/validation.js'
 
 export function CartsShow({
   store,
+  slug,
   cart,
   rejectedItem,
 }: {
-  store: StoreView
+  store: StoreProfile
+  slug: string
   cart: LoadedCart
   rejectedItem?: { id: number; form: Form<CartQuantityForm> }
 }) {
-  const storePath = pathTo(StoresController, 'show', store.slug)
+  const storePath = pathTo(StoresController, 'show', slug)
 
   return (
-    <StoreShell store={store} cartCount={cart.itemCount}>
+    <StoreShell store={store} slug={slug} cartCount={cart.itemCount}>
       <title>Cart | {store.name}</title>
 
       <h1>Cart</h1>
@@ -69,7 +70,7 @@ export function CartsShow({
                                 href={pathTo(
                                   ProductsController,
                                   'show',
-                                  store.slug,
+                                  slug,
                                   product.slug,
                                 )}
                               >
@@ -97,7 +98,7 @@ export function CartsShow({
                             action={pathTo(
                               CartItemsController,
                               'update',
-                              store.slug,
+                              slug,
                               item.id,
                             )}
                             method="post"
@@ -152,7 +153,7 @@ export function CartsShow({
                           action={pathTo(
                             CartItemsController,
                             'destroy',
-                            store.slug,
+                            slug,
                             item.id,
                           )}
                           method="post"
@@ -184,7 +185,7 @@ export function CartsShow({
               </a>
               <a
                 class="btn btn-primary"
-                href={pathTo(CheckoutsController, 'new', store.slug)}
+                href={pathTo(CheckoutsController, 'new', slug)}
               >
                 Proceed to checkout
               </a>

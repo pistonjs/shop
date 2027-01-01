@@ -1,14 +1,14 @@
-import { type StoreView } from '../../models/store_profile.js'
-
 export function AdminProductsEdit({
   store,
+  slug,
   product,
   categories,
   form,
   stockBefore,
   stockConflict,
 }: {
-  store: StoreView
+  store: StoreProfile
+  slug: string
   product: Product
   categories: readonly Category[]
   form: Form<Product>
@@ -16,7 +16,7 @@ export function AdminProductsEdit({
   stockConflict?: boolean | undefined
 }) {
   return (
-    <AdminShell store={store} active="products">
+    <AdminShell store={store} slug={slug} active="products">
       <title>
         Edit {product.name} | {store.name} admin
       </title>
@@ -27,12 +27,7 @@ export function AdminProductsEdit({
           {product.status === 'active' && (
             <a
               class="btn btn-small"
-              href={pathTo(
-                ProductsController,
-                'show',
-                store.slug,
-                product.slug,
-              )}
+              href={pathTo(ProductsController, 'show', slug, product.slug)}
             >
               View in storefront
             </a>
@@ -42,7 +37,7 @@ export function AdminProductsEdit({
               action={pathTo(
                 AdminProductsController,
                 'restore',
-                store.slug,
+                slug,
                 product.id,
               )}
               method="post"
@@ -56,7 +51,7 @@ export function AdminProductsEdit({
               action={pathTo(
                 AdminProductsController,
                 'archive',
-                store.slug,
+                slug,
                 product.id,
               )}
               method="post"
@@ -72,14 +67,10 @@ export function AdminProductsEdit({
       <div class="admin-product-layout">
         <AdminProductsForm
           store={store}
+          slug={slug}
           categories={categories}
           form={form}
-          action={pathTo(
-            AdminProductsController,
-            'update',
-            store.slug,
-            product.id,
-          )}
+          action={pathTo(AdminProductsController, 'update', slug, product.id)}
           stockBefore={stockBefore}
           stockConflict={stockConflict}
         />

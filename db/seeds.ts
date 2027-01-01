@@ -1,6 +1,6 @@
 import { type StoreSeed } from '../app/objects/store.js'
 
-const STORES: readonly (Omit<StoreSeed, 'objectId'> & {
+const STORES: readonly (StoreSeed & {
   readonly slug: string
 })[] = [
   {
@@ -410,5 +410,5 @@ const STORES: readonly (Omit<StoreSeed, 'objectId'> & {
 
 for (const { slug, ...seed } of STORES) {
   const store = await Store.create({ slug })
-  await store.seed({ objectId: store.id, ...seed })
+  await store.seed(seed)
 }

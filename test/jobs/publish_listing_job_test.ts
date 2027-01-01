@@ -1,5 +1,10 @@
-import { expect, test } from 'vitest'
+import { env } from 'cloudflare:workers'
+import { afterEach, expect, test } from 'vitest'
 import { createStore } from '../support/store_helper.js'
+
+afterEach(() => {
+  delete env.ADMIN_OPEN
+})
 
 test('PublishListingJob upserts StoreListing with settings, count and three sample patterns', async () => {
   const store = await createStore({
@@ -10,10 +15,8 @@ test('PublishListingJob upserts StoreListing with settings, count and three samp
     accentColor: '#1d4e4f',
   })
 
-  assertEnqueued(PublishListingJob)
-
-  await runInObject(Store, store.id, async () => {
-    await ProductFactory.create({
+  const firstId = await runInObject(Store, store.id, async () => {
+    const first = await ProductFactory.create({
       name: 'First',
       slug: 'first',
       status: 'active',
@@ -43,8 +46,11 @@ test('PublishListingJob upserts StoreListing with settings, count and three samp
       status: 'active',
       patternMotif: 'lattice',
     })
+    await PublishListingJob.later()
+    return first.id
   })
 
+  assertEnqueued(PublishListingJob)
   await runJobs()
 
   const listing = await StoreListing.where({ objectId: store.id }).first()
@@ -63,11 +69,14 @@ test('PublishListingJob upserts StoreListing with settings, count and three samp
     'scallop',
   ])
 
-  // Archiving a product and renaming updates the same listing row.
-  await runInObject(Store, store.id, async () => {
-    const first = (await Product.where({ slug: 'first' }).first())!
-    await first.update({ status: 'archived' })
-  })
+  env.ADMIN_OPEN = 'true'
+  const archived = await request.post(
+    `/admin/quarrel/products/${firstId}/archive`,
+    {},
+  )
+  assertRedirect(archived, '/admin/quarrel/products', 303)
+  assertEnqueued(PublishListingJob)
+
   const handle = await Store.find(store.id)
   await handle.rename({ slug: 'quarrel-tiles' })
   await runJobs()

@@ -168,4 +168,5 @@ test('a 121-item cart can be checked out, viewed and cancelled twice without dup
   }))
   expect(afterCancel.stockTenCount).toBe(121)
   expect(afterCancel.status).toBe('cancelled')
+  assertNotEnqueued(PublishListingJob)
 })

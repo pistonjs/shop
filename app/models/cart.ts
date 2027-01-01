@@ -35,7 +35,42 @@ export class Cart extends ApplicationModel.fields({
     const cart = await this.findOpenByToken(token)
     if (!cart) return EMPTY_CART
 
-    const cartItems = await CartItem.where({ cartId: cart.id })
+    return cart.load()
+  }
+
+  static async add(
+    productId: number,
+    quantity: number,
+    token: string | undefined,
+  ): Promise<Cart> {
+    return Store.current().transaction(async () => {
+      const product = await Product.active().find(productId)
+      const cart = await this.findOpenByToken(token)
+      const item = cart
+        ? await CartItem.where({ cartId: cart.id, productId }).first()
+        : null
+
+      const nextQuantity = (item?.quantity ?? 0) + quantity
+      CartItem.checkQuantity(product, nextQuantity)
+
+      const openCart =
+        cart ?? (await Cart.create({ token: crypto.randomUUID() }))
+      if (item) {
+        await item.update({ quantity: nextQuantity })
+      } else {
+        await CartItem.create({
+          cartId: openCart.id,
+          productId,
+          quantity: nextQuantity,
+        })
+      }
+
+      return openCart
+    })
+  }
+
+  async load(): Promise<LoadedCart> {
+    const cartItems = await CartItem.where({ cartId: this.id })
       .order('id', 'asc')
       .include('product')
 

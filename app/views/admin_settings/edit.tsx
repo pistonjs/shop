@@ -1,13 +1,16 @@
-import { type StoreView } from '../../models/store_profile.js'
 import { contrastRatio, storeTheme } from '../../../lib/color.js'
 import { CURRENCIES } from '../../../lib/validation.js'
 
 export function AdminSettingsEdit({
   store,
+  slug,
   form,
+  slugError,
 }: {
-  store: StoreView
+  store: StoreProfile
+  slug: string
   form: Form<StoreSettingsForm>
+  slugError?: string
 }) {
   const {
     '--accent': accent,
@@ -15,15 +18,20 @@ export function AdminSettingsEdit({
     '--accent-link': link,
   } = storeTheme(store.accentColor)
   const ratio = contrastRatio(accent, ink).toFixed(1)
+  const slugField = form.input('slug')
+  const slugMessage = form.error('slug')
+  const registryError = slugError
+    ? ({ 'aria-invalid': 'true', 'aria-describedby': slugMessage.id } as const)
+    : {}
 
   return (
-    <AdminShell store={store} active="settings">
+    <AdminShell store={store} slug={slug} active="settings">
       <title>Store settings | {store.name} admin</title>
 
       <h1>Store settings</h1>
 
       <form
-        action={pathTo(AdminSettingsController, 'update', store.slug)}
+        action={pathTo(AdminSettingsController, 'update', slug)}
         method="post"
         class="form-stack"
       >
@@ -37,11 +45,18 @@ export function AdminSettingsEdit({
 
         <div class="field">
           <label {...form.label('slug')}>URL slug</label>
-          <input {...form.input('slug')} />
+          <input {...slugField} {...registryError} />
           <p class="field-hint">
             Changes the storefront address (/stores/slug) and admin address.
           </p>
-          <p {...form.error('slug')} class="field-error" role="alert" />
+          <p
+            {...slugMessage}
+            hidden={!slugError && slugMessage.hidden}
+            class="field-error"
+            role="alert"
+          >
+            {slugError ?? slugMessage.children}
+          </p>
         </div>
 
         <div class="field">

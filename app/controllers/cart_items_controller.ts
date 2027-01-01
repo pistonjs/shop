@@ -1,53 +1,31 @@
 import * as z from 'zod'
-import { cartQuantityLimit } from '../forms/cart_quantity_form.js'
 import { readCartToken, writeCartToken } from '../../lib/cart_cookie.js'
-import { MAX_CART_QUANTITY } from '../../lib/validation.js'
 
 const addItemSchema = z.object({ productId: z.int().min(1) })
 
-function checkQuantity(product: Product, quantity: number): void {
-  if (quantity > MAX_CART_QUANTITY) {
-    throw new InvalidInput({ quantity: [cartQuantityLimit] })
-  }
-
-  if (product.status !== 'active') {
-    throw new InvalidInput({
-      quantity: [`${product.name} is no longer available.`],
-    })
-  }
-
-  if (quantity > product.stock) {
-    const message =
-      product.stock === 0
-        ? `${product.name} is out of stock.`
-        : `Only ${product.stock} in stock for ${product.name}.`
-    throw new InvalidInput({ quantity: [message] })
-  }
-}
-
 export class CartItemsController extends ApplicationController {
   async create() {
-    const store = await StoreProfile.forSlug(this.params.slug)
+    const slug = this.params.slug
+    const cartToken = readCartToken(this.c, Store.current().id)
     const { productId } = await this.params.parse(addItemSchema)
     const product = await Product.active().include('category').find(productId)
 
     try {
       const { quantity } = await this.params.parse(CartQuantityForm)
-      const { cartToken } = await Store.get(store.objectId).addCartItem({
-        cartToken: readCartToken(this.c, store.objectId),
-        productId,
-        quantity,
-      })
-      if (cartToken) writeCartToken(this.c, store.objectId, cartToken)
+      const cart = await Cart.add(productId, quantity, cartToken)
+      if (cart.token !== cartToken) {
+        writeCartToken(this.c, Store.current().id, cart.token)
+      }
     } catch (error) {
       if (!(error instanceof InvalidInput) || !this.wantsHtml) throw error
 
-      const cart = await Cart.loadOpen(readCartToken(this.c, store.objectId))
+      const cart = await Cart.loadOpen(cartToken)
 
       return this.render(
         ProductsShow,
         {
-          store,
+          store: await StoreProfile.current(),
+          slug,
           product,
           cartCount: cart.itemCount,
           quantityForm: this.form(CartQuantityForm, error),
@@ -56,14 +34,13 @@ export class CartItemsController extends ApplicationController {
       )
     }
 
-    return this.redirect(pathTo(CartsController, 'show', store.slug))
+    return this.redirect(pathTo(CartsController, 'show', slug))
   }
 
   async update() {
-    const store = await StoreProfile.forSlug(this.params.slug)
-    const cart = await Cart.findOpenByToken(
-      readCartToken(this.c, store.objectId),
-    )
+    const slug = this.params.slug
+    const cartToken = readCartToken(this.c, Store.current().id)
+    const cart = await Cart.findOpenByToken(cartToken)
 
     if (!cart) {
       throw new RecordNotFound('CartItem', this.params.id)
@@ -75,7 +52,7 @@ export class CartItemsController extends ApplicationController {
 
     try {
       const { quantity } = await this.params.parse(CartQuantityForm)
-      checkQuantity(item.product, quantity)
+      CartItem.checkQuantity(item.product, quantity)
       await item.update({ quantity })
     } catch (error) {
       if (!(error instanceof InvalidInput) || !this.wantsHtml) throw error
@@ -83,8 +60,9 @@ export class CartItemsController extends ApplicationController {
       return this.render(
         CartsShow,
         {
-          store,
-          cart: await Cart.loadOpen(readCartToken(this.c, store.objectId)),
+          store: await StoreProfile.current(),
+          slug,
+          cart: await Cart.loadOpen(cartToken),
           rejectedItem: {
             id: item.id,
             form: this.form(CartQuantityForm, error),
@@ -94,14 +72,13 @@ export class CartItemsController extends ApplicationController {
       )
     }
 
-    return this.redirect(pathTo(CartsController, 'show', store.slug))
+    return this.redirect(pathTo(CartsController, 'show', slug))
   }
 
   async destroy() {
-    const store = await StoreProfile.forSlug(this.params.slug)
-    const cart = await Cart.findOpenByToken(
-      readCartToken(this.c, store.objectId),
-    )
+    const slug = this.params.slug
+    const cartToken = readCartToken(this.c, Store.current().id)
+    const cart = await Cart.findOpenByToken(cartToken)
 
     if (!cart) {
       throw new RecordNotFound('CartItem', this.params.id)
@@ -110,6 +87,6 @@ export class CartItemsController extends ApplicationController {
     const item = await CartItem.where({ cartId: cart.id }).find(this.params.id)
     await item.destroy()
 
-    return this.redirect(pathTo(CartsController, 'show', store.slug))
+    return this.redirect(pathTo(CartsController, 'show', slug))
   }
 }

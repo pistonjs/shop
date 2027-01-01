@@ -1,4 +1,4 @@
-import { type Query } from '@pistonjs/database'
+import { type Query, type Updates } from '@pistonjs/database'
 import { patternMotifSchema } from '../../lib/patterns.js'
 import {
   hexColorSchema,
@@ -32,13 +32,17 @@ export class Product extends ApplicationModel.fields({
     return this.where({ status: 'active' })
   }
 
-  override async save(): Promise<void> {
-    await super.save()
-    await StoreProfile.enqueueListing()
-  }
+  async adjustStock(
+    delta: number,
+    changes: Omit<Updates<Product>, 'stock'>,
+  ): Promise<boolean> {
+    return Store.current().transaction(async () => {
+      await this.reload()
+      const stock = this.stock + delta
+      if (stock < 0) return false
 
-  override async destroy(): Promise<void> {
-    await super.destroy()
-    await StoreProfile.enqueueListing()
+      await this.update({ ...changes, stock })
+      return true
+    })
   }
 }

@@ -1,5 +1,4 @@
 import * as z from 'zod'
-import { type StoreView } from '../models/store_profile.js'
 
 const stockEditSchema = z.object({
   stockBefore: z.int().min(0).optional(),
@@ -24,44 +23,44 @@ const PERMITTED_FIELDS = [
 
 export class AdminProductsController extends AdminController {
   async index() {
-    const store = await StoreProfile.forSlug(this.params.store)
     const products = await Product.order('id', 'desc').include('category')
 
-    return this.render(AdminProductsIndex, { store, products })
+    return this.render(AdminProductsIndex, {
+      store: await StoreProfile.current(),
+      slug: this.params.store,
+      products,
+    })
   }
 
   async new() {
-    const store = await StoreProfile.forSlug(this.params.store)
     const categories = await Category.order('name', 'asc')
 
     return this.render(AdminProductsNew, {
-      store,
+      store: await StoreProfile.current(),
+      slug: this.params.store,
       categories,
       form: this.form(Product),
     })
   }
 
   async create() {
-    const store = await StoreProfile.forSlug(this.params.store)
     const input = await this.params.permit(Product, ...PERMITTED_FIELDS)
 
     await this.checkCategory(input.categoryId)
 
     const product = await Product.create(input)
 
-    return this.redirect(
-      pathTo(AdminProductsController, 'edit', store.slug, product.id),
+    return this.catalogChanged(
+      pathTo(AdminProductsController, 'edit', this.params.store, product.id),
     )
   }
 
   async edit() {
-    const store = await StoreProfile.forSlug(this.params.store)
     const product = await Product.find(this.params.id)
-    return this.renderEdit(store, product, { stockBefore: product.stock })
+    return this.renderEdit(product, { stockBefore: product.stock })
   }
 
   async update() {
-    const store = await StoreProfile.forSlug(this.params.store)
     const product = await Product.find(this.params.id)
 
     const { stockBefore } = await this.params.parse(stockEditSchema)
@@ -83,10 +82,9 @@ export class AdminProductsController extends AdminController {
           })
         }
 
-        stockConflict = !(await Store.get(store.objectId).adjustProductStock(
-          product.id,
-          changes,
+        stockConflict = !(await product.adjustStock(
           stock - stockBefore,
+          changes,
         ))
       }
     } catch (error) {
@@ -97,7 +95,7 @@ export class AdminProductsController extends AdminController {
         throw error
       }
 
-      return this.renderEdit(store, product, {
+      return this.renderEdit(product, {
         stockBefore: stockBefore ?? product.stock,
         error,
       })
@@ -112,38 +110,42 @@ export class AdminProductsController extends AdminController {
       })
       if (!this.wantsHtml) throw error
 
-      return this.renderEdit(store, product, {
+      return this.renderEdit(product, {
         stockBefore: product.stock,
         stockConflict,
         error,
       })
     }
 
-    return this.redirect(
-      pathTo(AdminProductsController, 'edit', store.slug, product.id),
+    return this.catalogChanged(
+      pathTo(AdminProductsController, 'edit', this.params.store, product.id),
     )
   }
 
   async archive() {
-    const store = await StoreProfile.forSlug(this.params.store)
     const product = await Product.find(this.params.id)
     await product.update({ status: 'archived' })
 
-    return this.redirect(pathTo(AdminProductsController, 'index', store.slug))
-  }
-
-  async restore() {
-    const store = await StoreProfile.forSlug(this.params.store)
-    const product = await Product.find(this.params.id)
-    await product.update({ status: 'draft' })
-
-    return this.redirect(
-      pathTo(AdminProductsController, 'edit', store.slug, product.id),
+    return this.catalogChanged(
+      pathTo(AdminProductsController, 'index', this.params.store),
     )
   }
 
+  async restore() {
+    const product = await Product.find(this.params.id)
+    await product.update({ status: 'draft' })
+
+    return this.catalogChanged(
+      pathTo(AdminProductsController, 'edit', this.params.store, product.id),
+    )
+  }
+
+  private async catalogChanged(redirectTo: string): Promise<Response> {
+    await PublishListingJob.later()
+    return this.redirect(redirectTo)
+  }
+
   private async renderEdit(
-    store: StoreView,
     product: Product,
     {
       stockBefore,
@@ -160,7 +162,8 @@ export class AdminProductsController extends AdminController {
     return this.render(
       AdminProductsEdit,
       {
-        store,
+        store: await StoreProfile.current(),
+        slug: this.params.store,
         product,
         categories,
         form: this.form(product, error),

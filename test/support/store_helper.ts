@@ -22,12 +22,14 @@ export async function createStore(
   const accentColor = overrides.accentColor ?? '#1d4e4f'
 
   const handle = await Store.create({ slug })
-  const profile = await handle.setup({
-    objectId: handle.id,
-    name,
-    tagline,
-    currency,
-    accentColor,
+  const profile = await runInObject(Store, handle.id, async () => {
+    const profile = await StoreProfile.create({
+      name,
+      tagline,
+      currency,
+      accentColor,
+    })
+    return profile.toJSON()
   })
 
   return {

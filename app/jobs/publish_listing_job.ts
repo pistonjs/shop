@@ -1,17 +1,10 @@
 export class PublishListingJob extends ApplicationJob {
-  static async forStore(objectId: string): Promise<void> {
-    await enqueueJob({
-      job: this.name,
-      args: {},
-      object: { class: Store.name, name: objectId },
-    })
-  }
-
   async perform(): Promise<void> {
     const profile = await StoreProfile.first()
     if (!profile) return
 
-    const handle = await Store.find(profile.objectId)
+    const objectId = Store.current().id
+    const { lookup } = await Store.find(objectId)
     const active = Product.active()
     const [productCount, sampleProducts] = await Promise.all([
       active.count(),
@@ -19,8 +12,8 @@ export class PublishListingJob extends ApplicationJob {
     ])
 
     await StoreListing.upsertForStore({
-      objectId: profile.objectId,
-      slug: handle.lookup.slug,
+      objectId,
+      slug: lookup.slug,
       name: profile.name,
       tagline: profile.tagline,
       currency: profile.currency,

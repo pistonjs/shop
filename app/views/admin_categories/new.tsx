@@ -1,20 +1,21 @@
-import { type StoreView } from '../../models/store_profile.js'
-
 export function AdminCategoriesNew({
   store,
+  slug,
   form,
 }: {
-  store: StoreView
+  store: StoreProfile
+  slug: string
   form: Form<Category>
 }) {
   return (
-    <AdminShell store={store} active="categories">
+    <AdminShell store={store} slug={slug} active="categories">
       <title>New category | {store.name} admin</title>
       <h1>New category</h1>
       <AdminCategoriesForm
         store={store}
+        slug={slug}
         form={form}
-        action={pathTo(AdminCategoriesController, 'create', store.slug)}
+        action={pathTo(AdminCategoriesController, 'create', slug)}
       />
     </AdminShell>
   )

@@ -1,29 +1,25 @@
-import { type StoreView } from '../../models/store_profile.js'
-
 export function AdminCategoriesEdit({
   store,
+  slug,
   category,
   form,
 }: {
-  store: StoreView
+  store: StoreProfile
+  slug: string
   category: Category
   form: Form<Category>
 }) {
   return (
-    <AdminShell store={store} active="categories">
+    <AdminShell store={store} slug={slug} active="categories">
       <title>
         Edit {category.name} | {store.name} admin
       </title>
       <h1>Edit {category.name}</h1>
       <AdminCategoriesForm
         store={store}
+        slug={slug}
         form={form}
-        action={pathTo(
-          AdminCategoriesController,
-          'update',
-          store.slug,
-          category.id,
-        )}
+        action={pathTo(AdminCategoriesController, 'update', slug, category.id)}
         method="PATCH"
       />
     </AdminShell>

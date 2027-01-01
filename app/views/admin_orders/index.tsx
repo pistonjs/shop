@@ -1,15 +1,16 @@
-import { type StoreView } from '../../models/store_profile.js'
 import { formatPrice } from '../../../lib/money.js'
 
 export function AdminOrdersIndex({
   store,
+  slug,
   orders,
 }: {
-  store: StoreView
+  store: StoreProfile
+  slug: string
   orders: readonly (Order & { items: readonly OrderItem[] })[]
 }) {
   return (
-    <AdminShell store={store} active="orders">
+    <AdminShell store={store} slug={slug} active="orders">
       <title>Orders | {store.name} admin</title>
 
       <div class="admin-header-bar">
@@ -29,7 +30,7 @@ export function AdminOrdersIndex({
           <p>
             <a
               class="btn btn-primary"
-              href={pathTo(StoresController, 'show', store.slug)}
+              href={pathTo(StoresController, 'show', slug)}
             >
               View storefront
             </a>
@@ -57,7 +58,7 @@ export function AdminOrdersIndex({
                       href={pathTo(
                         AdminOrdersController,
                         'show',
-                        store.slug,
+                        slug,
                         order.id,
                       )}
                     >

@@ -11,19 +11,19 @@ test('Store runs in its Durable Object and enforces unique slugs', async () => {
 
   expect(store.accentColor).toBe('#1d4e4f')
 
-  const isInstance = await runInObject(
-    Store,
-    store.id,
-    (object) => object instanceof Store,
-  )
-  expect(isInstance).toBe(true)
+  const current = await runInObject(Store, store.id, (object) => ({
+    isInstance: object instanceof Store,
+    sameObject: Store.current() === object,
+    id: Store.current().id,
+  }))
+  expect(current).toEqual({ isInstance: true, sameObject: true, id: store.id })
 
   const found = await Store.findBy({ slug: 'quarrel' })
   expect(found.id).toBe(store.id)
 
   await expect(Store.create({ slug: 'quarrel' })).rejects.toMatchObject({
     name: 'RecordInvalid',
-    errors: { slug: ['This lookup is already taken.'] },
+    errors: { slug: ['Already taken'] },
   })
 })
 
