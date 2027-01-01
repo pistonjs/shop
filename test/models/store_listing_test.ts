@@ -15,7 +15,6 @@ test('StoreListing stores listing fields and parses sample patterns', async () =
   ])
 
   const record = await StoreListingFactory.create({
-    slug: 'quarrel',
     name: 'Quarrel',
     currency: 'EUR',
     productCount: 3,
@@ -23,7 +22,7 @@ test('StoreListing stores listing fields and parses sample patterns', async () =
   })
 
   const found = await StoreListing.find(record.id)
-  expect(found.slug).toBe('quarrel')
+  expect(found.objectId).toBe(record.objectId)
   expect(found.productCount).toBe(3)
   expect(found.samples).toHaveLength(1)
   expect(found.samples[0]?.patternMotif).toBe('quarrel')

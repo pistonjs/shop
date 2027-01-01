@@ -1,3 +1,5 @@
+import { type StoreListingSnapshot } from '../models/store_listing.js'
+
 export type StoreSeed = ConstructorParameters<typeof StoreProfile>[0] & {
   readonly categories: readonly ConstructorParameters<typeof Category>[0][]
   readonly products: readonly (Omit<
@@ -27,6 +29,46 @@ export class Store extends ApplicationObject {
     Order,
     OrderItem,
   ]
+
+  async listingSnapshot(): Promise<StoreListingSnapshot | null> {
+    return this.transaction(async () => {
+      const profile = await StoreProfile.first()
+      if (!profile) return null
+
+      const active = Product.active()
+      const [productCount, sampleProducts] = await Promise.all([
+        active.count(),
+        active.order('id', 'asc').limit(3),
+      ])
+
+      // Give snapshots distinct millisecond timestamps even when the clock ties.
+      const clockKey = 'listingSnapshotTime'
+      const clock = this.ctx.storage.kv
+      const previous = clock.get<number>(clockKey) ?? 0
+      const time = Math.max(Date.now(), previous + 1)
+      clock.put(clockKey, time)
+
+      return {
+        objectId: this.id,
+        name: profile.name,
+        tagline: profile.tagline,
+        currency: profile.currency,
+        accentColor: profile.accentColor,
+        productCount,
+        samples: sampleProducts.map((product) => ({
+          id: product.id,
+          patternMotif: product.patternMotif,
+          patternColor1: product.patternColor1,
+          patternColor2: product.patternColor2,
+          patternColor3: product.patternColor3,
+          patternColor4: product.patternColor4,
+          patternScale: product.patternScale,
+          patternRotation: product.patternRotation,
+        })),
+        updatedAt: new Date(time),
+      }
+    })
+  }
 
   async seed({
     categories,

@@ -1,11 +1,10 @@
-import { and, eq, ne } from 'drizzle-orm'
+import { lte } from 'drizzle-orm'
 import * as z from 'zod'
 import { patternMotifSchema } from '../../lib/patterns.js'
 import {
   type Currency,
   currencySchema,
   hexColorSchema,
-  slugSchema,
 } from '../../lib/validation.js'
 
 const samplePatternSchema = z.object({
@@ -21,12 +20,22 @@ const samplePatternSchema = z.object({
 
 export type SamplePattern = z.infer<typeof samplePatternSchema>
 
+export type StoreListingSnapshot = {
+  objectId: string
+  name: string
+  tagline: string
+  currency: Currency
+  accentColor: string
+  productCount: number
+  samples: readonly SamplePattern[]
+  updatedAt: Date
+}
+
 const samplePatternsSchema = z.array(samplePatternSchema).max(3)
 
 // D1 lets the home page list every store without opening their objects.
 export class StoreListing extends ApplicationModel.fields({
   objectId: string().required().unique(),
-  slug: string().required().unique().max(60).check(slugSchema),
   name: string().required().max(80),
   tagline: string().required().max(160),
   currency: string().required().check(currencySchema),
@@ -45,37 +54,20 @@ export class StoreListing extends ApplicationModel.fields({
     }
   }
 
-  static async upsertForStore(values: {
-    objectId: string
-    slug: string
-    name: string
-    tagline: string
-    currency: Currency
-    accentColor: string
-    productCount: number
-    samples: readonly SamplePattern[]
-  }): Promise<void> {
+  static async upsertForStore(values: StoreListingSnapshot): Promise<void> {
     const { objectId, samples, ...listing } = values
     const fields = {
       ...listing,
       samplePatterns: JSON.stringify(samples.slice(0, 3)),
-      updatedAt: new Date(),
     }
 
-    const database = db()
-    await database.batch([
-      database
-        .delete(this.table)
-        .where(
-          and(
-            eq(this.table.slug, listing.slug),
-            ne(this.table.objectId, objectId),
-          ),
-        ),
-      database
-        .insert(this.table)
-        .values({ ...fields, objectId, createdAt: fields.updatedAt })
-        .onConflictDoUpdate({ target: this.table.objectId, set: fields }),
-    ])
+    await db()
+      .insert(this.table)
+      .values({ ...fields, objectId, createdAt: fields.updatedAt })
+      .onConflictDoUpdate({
+        target: this.table.objectId,
+        set: fields,
+        setWhere: lte(this.table.updatedAt, fields.updatedAt),
+      })
   }
 }

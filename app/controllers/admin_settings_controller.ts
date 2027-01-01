@@ -14,18 +14,14 @@ export class AdminSettingsController extends ApplicationController {
     const currentSlug = this.params.store
     const { slug, ...settings } = await this.params.parse(StoreSettingsForm)
 
-    const store = Store.current()
-    await store.transaction(async () => {
-      const profile = await StoreProfile.current()
-      await profile.update(settings)
+    if (slug !== currentSlug) {
+      // Rename first to reject a taken slug before saving, even if the profile write later fails.
+      const handle = await Store.find(Store.current().id)
+      await handle.rename({ slug })
+    }
 
-      // Rename last because the D1 write survives an object rollback.
-      if (slug !== currentSlug) {
-        const handle = await Store.find(store.id)
-        await handle.rename({ slug })
-      }
-    })
-
+    const profile = await StoreProfile.current()
+    await profile.update(settings)
     await PublishListingJob.later()
 
     return this.redirect(pathTo(AdminSettingsController, 'edit', slug))

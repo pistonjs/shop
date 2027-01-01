@@ -18,11 +18,11 @@ export class CheckoutsController extends ApplicationController {
     const storeId = Store.current().id
     const cartToken = readCartToken(this.c, storeId)
     const checkout = await this.params.parse(CheckoutForm)
-    const result = await Order.place(cartToken, slug, checkout)
-
-    if ('error' in result) {
-      const error = new InvalidInput({ base: [result.error] })
-      if (!this.wantsHtml) throw error
+    let order: Order
+    try {
+      order = await Order.place(cartToken, slug, checkout)
+    } catch (error) {
+      if (!this.wantsHtml || !(error instanceof InvalidInput)) throw error
 
       return this.render(
         CheckoutsNew,
@@ -38,8 +38,6 @@ export class CheckoutsController extends ApplicationController {
 
     clearCartToken(this.c, storeId)
 
-    return this.redirect(
-      pathTo(OrdersController, 'show', slug, result.order.token),
-    )
+    return this.redirect(pathTo(OrdersController, 'show', slug, order.token))
   }
 }

@@ -20,8 +20,8 @@ export function AdminShell({
     <div style={themeStyle}>
       <div class="admin-banner" role="note">
         <div class="container">
-          No sign-in is built yet. This admin area is open only in local
-          development and returns 404 everywhere else.
+          No sign-in is built yet. The admin opens by default in local
+          development. Set <code>ADMIN_OPEN=true</code> to open it elsewhere.
         </div>
       </div>
 

@@ -173,3 +173,55 @@ test('only the platform home links to the admin when it is open', async () => {
     delete env.ADMIN_OPEN
   }
 })
+
+test('the home page uses the new address before the settings job runs', async () => {
+  const store = await createStore({ slug: 'quarrel', name: 'Quarrel' })
+  await createStore({ slug: 'unlisted' })
+  await runInObject(Store, store.id, () => PublishListingJob.later())
+  await runJobs()
+
+  env.ADMIN_OPEN = 'true'
+  try {
+    const response = await request.patch('/admin/quarrel/settings', {
+      slug: 'quarrel-studio',
+      name: 'Quarrel Studio',
+      tagline: store.tagline,
+      currency: store.currency,
+      accentColor: store.accentColor,
+    })
+    assertRedirect(response, '/admin/quarrel-studio/settings', 303)
+    assertEnqueued(PublishListingJob)
+
+    const home = await request.get('/')
+    expect(home.status).toBe(200)
+    const page = await home.text()
+    expect(page).toContain('href="/stores/quarrel-studio"')
+    expect(page).toContain('href="/admin/quarrel-studio">Manage Quarrel</a>')
+    expect(page).not.toContain('href="/stores/quarrel"')
+    expect(page).not.toContain('href="/stores/unlisted"')
+  } finally {
+    delete env.ADMIN_OPEN
+  }
+})
+
+test('the home page finds listings after the first page of the registry', async () => {
+  for (let index = 1; index <= 100; index++) {
+    const slug = `unlisted-${index}`
+    await RegisteredObject.create({
+      objectClass: 'Store',
+      uuid: crypto.randomUUID(),
+      lookup: JSON.stringify({ slug }),
+      lookupKey: JSON.stringify(['Store', [['slug', slug]]]),
+      state: 'ready',
+    })
+  }
+  const store = await createStore({ slug: 'listed' })
+  await runInObject(Store, store.id, () => PublishListingJob.later())
+  await runJobs()
+
+  const home = await request.get('/')
+  expect(home.status).toBe(200)
+  const page = await home.text()
+  expect(page).toContain('href="/stores/listed"')
+  expect(page).not.toContain('href="/stores/unlisted-')
+})

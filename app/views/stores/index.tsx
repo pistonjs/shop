@@ -4,7 +4,7 @@ export function StoresIndex({
   listings,
   adminOpen,
 }: {
-  listings: readonly StoreListing[]
+  listings: readonly { listing: StoreListing; slug: string }[]
   adminOpen: boolean
 }) {
   return (
@@ -36,7 +36,7 @@ export function StoresIndex({
           </div>
         ) : (
           <div class="stores-list">
-            {listings.map((listing) => {
+            {listings.map(({ listing, slug }) => {
               const themeStyle = storeTheme(listing.accentColor)
 
               return (
@@ -46,7 +46,7 @@ export function StoresIndex({
                   style={themeStyle}
                 >
                   <a
-                    href={pathTo(StoresController, 'show', listing.slug)}
+                    href={pathTo(StoresController, 'show', slug)}
                     aria-label={`Open ${listing.name}`}
                   >
                     <div class="store-strip">
@@ -71,18 +71,12 @@ export function StoresIndex({
                     <div class="store-entry-actions">
                       <a
                         class="btn btn-primary"
-                        href={pathTo(StoresController, 'show', listing.slug)}
+                        href={pathTo(StoresController, 'show', slug)}
                       >
                         Open {listing.name}
                       </a>
                       {adminOpen && (
-                        <a
-                          href={pathTo(
-                            AdminOrdersController,
-                            'index',
-                            listing.slug,
-                          )}
-                        >
+                        <a href={pathTo(AdminOrdersController, 'index', slug)}>
                           Manage {listing.name}
                         </a>
                       )}

@@ -88,9 +88,13 @@ test('settings reject a taken address and keep submitted fields at the current a
   assertNotEnqueued(PublishListingJob)
 })
 
-test('a failed profile save keeps the store at its old address', async () => {
+test('a failed profile save keeps the new address and the old settings', async () => {
   env.ADMIN_OPEN = 'true'
-  const store = await createStore({ slug: 'quarrel', name: 'Quarrel' })
+  const store = await createStore({
+    slug: 'quarrel',
+    name: 'Quarrel',
+    currency: 'EUR',
+  })
   await runInObject(Store, store.id, (object) => {
     object.ctx.storage.sql.exec(`
       CREATE TRIGGER reject_profile_update BEFORE UPDATE ON store_profiles
@@ -103,19 +107,24 @@ test('a failed profile save keeps the store at its old address', async () => {
   const response = await request.patch('/admin/quarrel/settings', {
     slug: 'quarrel-studio',
     name: 'Quarrel Studio',
-    tagline: store.tagline,
-    currency: store.currency,
-    accentColor: store.accentColor,
+    tagline: 'New tagline.',
+    currency: 'GBP',
+    accentColor: '#f5d547',
   })
 
   expect(response.status).toBe(500)
   expect(
     await runInObject(Store, store.id, async () => {
-      return (await StoreProfile.current()).name
+      return (await StoreProfile.current()).toJSON()
     }),
-  ).toBe('Quarrel')
-  expect((await request.get('/stores/quarrel')).status).toBe(200)
-  expect((await request.get('/stores/quarrel-studio')).status).toBe(404)
+  ).toMatchObject({
+    name: store.name,
+    tagline: store.tagline,
+    currency: store.currency,
+    accentColor: store.accentColor,
+  })
+  expect((await request.get('/stores/quarrel')).status).toBe(404)
+  expect((await request.get('/stores/quarrel-studio')).status).toBe(200)
   assertNotEnqueued(PublishListingJob)
 })
 
@@ -153,6 +162,7 @@ test('admin shows the no-sign-in notice and updates order status, returning stoc
   const listPage = await listResponse.text()
   expect(listResponse.status).toBe(200)
   expect(listPage).toContain('No sign-in is built yet')
+  expect(listPage).toContain('ADMIN_OPEN=true')
   expect(listPage).toContain('QRL-2001')
 
   const packResponse = await request.post(`/admin/quarrel/orders/${orderId}`, {

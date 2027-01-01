@@ -19,13 +19,6 @@
           "notNull": true,
           "autoincrement": false
         },
-        "slug": {
-          "name": "slug",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
         "name": {
           "name": "name",
           "type": "text",
@@ -90,13 +83,6 @@
           "name": "store_listings_object_id_unique",
           "columns": [
             "object_id"
-          ],
-          "isUnique": true
-        },
-        "store_listings_slug_unique": {
-          "name": "store_listings_slug_unique",
-          "columns": [
-            "slug"
           ],
           "isUnique": true
         }

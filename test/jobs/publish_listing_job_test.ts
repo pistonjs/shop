@@ -1,5 +1,5 @@
 import { env } from 'cloudflare:workers'
-import { afterEach, expect, test } from 'vitest'
+import { afterEach, expect, test, vi } from 'vitest'
 import { createStore } from '../support/store_helper.js'
 
 afterEach(() => {
@@ -56,7 +56,6 @@ test('PublishListingJob upserts StoreListing with settings, count and three samp
   const listing = await StoreListing.where({ objectId: store.id }).first()
   expect(listing).not.toBeNull()
   expect(listing).toMatchObject({
-    slug: 'quarrel',
     name: 'Quarrel',
     tagline: 'Glazed ceramic tiles.',
     currency: 'EUR',
@@ -84,7 +83,6 @@ test('PublishListingJob upserts StoreListing with settings, count and three samp
   expect(await StoreListing.count()).toBe(1)
   const updated = await StoreListing.where({ objectId: store.id }).first()
   expect(updated).toMatchObject({
-    slug: 'quarrel-tiles',
     productCount: 3,
   })
   expect(updated!.samples.map((sample) => sample.patternMotif)).toEqual([
@@ -94,31 +92,84 @@ test('PublishListingJob upserts StoreListing with settings, count and three samp
   ])
 })
 
-test('a store can publish under a reused slug before the previous owner publishes', async () => {
-  const first = await createStore({ slug: 'quarrel' })
-  const second = await createStore({ slug: 'selvedge' })
+test.each([true, false])(
+  'both listings survive an address swap (new owner publishes first: %s)',
+  async (newOwnerFirst) => {
+    const first = await createStore({ slug: 'quarrel', name: 'Quarrel' })
+    const second = await createStore({ slug: 'selvedge', name: 'Selvedge' })
 
-  for (const store of [first, second]) {
-    await runInObject(Store, store.id, () => PublishListingJob.later())
-  }
-  await runJobs()
+    for (const store of [first, second]) {
+      await runInObject(Store, store.id, () => PublishListingJob.later())
+    }
+    await runJobs()
 
-  await (await Store.find(first.id)).rename({ slug: 'quarrel-studio' })
-  await (await Store.find(second.id)).rename({ slug: 'quarrel' })
+    const firstHandle = await Store.find(first.id)
+    const secondHandle = await Store.find(second.id)
+    const moving = await firstHandle.rename({ slug: 'quarrel-studio' })
+    await secondHandle.rename({ slug: 'quarrel' })
+    await moving.rename({ slug: 'selvedge' })
 
-  await runInObject(Store, second.id, () => PublishListingJob.later())
-  await runJobs()
-  expect(await StoreListing.count()).toBe(1)
-  expect(await StoreListing.first()).toMatchObject({
-    objectId: second.id,
-    slug: 'quarrel',
+    const publicationOrder = newOwnerFirst ? [second, first] : [first, second]
+    for (const store of publicationOrder) {
+      await runInObject(Store, store.id, () => PublishListingJob.later())
+      await runJobs()
+
+      const home = await request.get('/')
+      expect(home.status).toBe(200)
+      const page = await home.text()
+      expect(page).toContain(
+        'href="/stores/selvedge" aria-label="Open Quarrel"',
+      )
+      expect(page).toContain(
+        'href="/stores/quarrel" aria-label="Open Selvedge"',
+      )
+      expect(await StoreListing.count()).toBe(2)
+    }
+
+    const listings = await StoreListing.order('id')
+    expect(listings).toMatchObject([
+      { objectId: first.id, name: 'Quarrel' },
+      { objectId: second.id, name: 'Selvedge' },
+    ])
+  },
+)
+
+test('an older listing cannot replace a newer one published in the same millisecond', async () => {
+  const store = await createStore({ slug: 'quarrel', name: 'Quarrel' })
+  const time = Date.UTC(2027, 0, 1, 0, 0, 0, 123)
+
+  await runInObject(Store, store.id, async () => {
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(time)
+    const oldSnapshot = Promise.withResolvers<void>()
+    const resumeOldWrite = Promise.withResolvers<void>()
+    const upsert = StoreListing.upsertForStore.bind(StoreListing)
+    const write = vi
+      .spyOn(StoreListing, 'upsertForStore')
+      .mockImplementationOnce(async (listing) => {
+        oldSnapshot.resolve()
+        await resumeOldWrite.promise
+        await upsert(listing)
+      })
+
+    const older = PublishListingJob.now()
+    try {
+      await Promise.race([oldSnapshot.promise, older])
+      const profile = await StoreProfile.current()
+      await profile.update({ name: 'Quarrel Studio' })
+      await ProductFactory.create({ status: 'active' })
+      await PublishListingJob.now()
+    } finally {
+      resumeOldWrite.resolve()
+      try {
+        await older
+      } finally {
+        write.mockRestore()
+        clock.mockRestore()
+      }
+    }
   })
 
-  await runInObject(Store, first.id, () => PublishListingJob.later())
-  await runJobs()
-  const listings = await StoreListing.order('slug')
-  expect(listings).toMatchObject([
-    { objectId: second.id, slug: 'quarrel' },
-    { objectId: first.id, slug: 'quarrel-studio' },
-  ])
+  const listing = await StoreListing.where({ objectId: store.id }).first()
+  expect(listing).toMatchObject({ name: 'Quarrel Studio', productCount: 1 })
+  expect(listing?.updatedAt.getTime()).toBe(time + 1)
 })

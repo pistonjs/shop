@@ -1,6 +1,5 @@
 export const StoreListingFactory = factory(StoreListing, ({ index }) => ({
   objectId: crypto.randomUUID(),
-  slug: `store-${index}`,
   name: `Store ${index}`,
   tagline: `Goods from store ${index}.`,
   currency: 'USD' as const,

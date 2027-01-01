@@ -1,6 +1,5 @@
 CREATE TABLE `store_profiles` (
 	`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
-	`object_id` text NOT NULL,
 	`name` text NOT NULL,
 	`tagline` text NOT NULL,
 	`currency` text NOT NULL,
@@ -8,8 +7,6 @@ CREATE TABLE `store_profiles` (
 	`created_at` integer NOT NULL,
 	`updated_at` integer NOT NULL
 );
---> statement-breakpoint
-CREATE UNIQUE INDEX `store_profiles_object_id_unique` ON `store_profiles` (`object_id`);
 --> statement-breakpoint
 CREATE TABLE `categories` (
 	`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
@@ -109,3 +106,13 @@ CREATE TABLE `order_items` (
 CREATE INDEX `order_items_order_id_index` ON `order_items` (`order_id`);
 --> statement-breakpoint
 CREATE INDEX `order_items_product_id_index` ON `order_items` (`product_id`);
+--> statement-breakpoint
+CREATE UNIQUE INDEX `cart_items_cart_id_product_id_unique` ON `cart_items` (`cart_id`, `product_id`);
+--> statement-breakpoint
+CREATE TRIGGER `products_non_negative_stock_update`
+BEFORE UPDATE ON `products`
+FOR EACH ROW
+WHEN NEW.stock < 0
+BEGIN
+  SELECT RAISE(ABORT, 'Insufficient stock');
+END;

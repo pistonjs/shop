@@ -175,9 +175,10 @@ test('the seed script finishes a store already registered by an earlier run', as
   await import('../../db/seeds.js')
 
   expect((await Store.findBy({ slug: 'quarrel' })).id).toBe(quarrel.id)
-  const listings = await StoreListing.order('slug')
+  const selvedge = await Store.findBy({ slug: 'selvedge' })
+  const listings = await StoreListing.order('name')
   expect(listings).toMatchObject([
-    { objectId: quarrel.id, slug: 'quarrel', name: 'Quarrel' },
-    { slug: 'selvedge', name: 'Selvedge' },
+    { objectId: quarrel.id, name: 'Quarrel' },
+    { objectId: selvedge.id, name: 'Selvedge' },
   ])
 })

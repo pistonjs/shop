@@ -34,17 +34,17 @@ export class Order extends ApplicationModel.fields({
     cartToken: string | undefined,
     slug: string,
     checkout: Checkout,
-  ): Promise<{ order: Order } | { error: string }> {
+  ): Promise<Order> {
     return Store.current().transaction(async () => {
       const cart = await Cart.findByToken(cartToken)
       const existing = cart && (await this.where({ cartId: cart.id }).first())
-      if (existing) return { order: existing }
+      if (existing) return existing
 
       const contents = await cart?.load()
       if (!cart || !contents?.items.length) {
-        return {
-          error: 'Your cart is empty. Add an item before placing an order.',
-        }
+        throw new InvalidInput({
+          base: ['Your cart is empty. Add an item before placing an order.'],
+        })
       }
 
       const { currency } = await StoreProfile.current()
@@ -52,23 +52,26 @@ export class Order extends ApplicationModel.fields({
         contents.subtotal !== checkout.totalPrice ||
         currency !== checkout.currency
       ) {
-        return {
-          error:
+        throw new InvalidInput({
+          base: [
             'The price changed. Review the updated total before placing your order.',
-        }
+          ],
+        })
       }
 
       for (const { item, product } of contents.items) {
         if (product.status !== 'active') {
-          return { error: `${product.name} is no longer available.` }
+          throw new InvalidInput({
+            base: [`${product.name} is no longer available.`],
+          })
         }
         if (product.stock === 0) {
-          return { error: `${product.name} is out of stock.` }
+          throw new InvalidInput({ base: [`${product.name} is out of stock.`] })
         }
         if (product.stock < item.quantity) {
-          return {
-            error: `${product.name} has only ${product.stock} left in stock.`,
-          }
+          throw new InvalidInput({
+            base: [`${product.name} has only ${product.stock} left in stock.`],
+          })
         }
       }
 
@@ -87,7 +90,7 @@ export class Order extends ApplicationModel.fields({
         await product.update({ stock: product.stock - item.quantity })
       }
 
-      return { order }
+      return order
     })
   }
 

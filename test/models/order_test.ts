@@ -31,3 +31,24 @@ test('a cart can belong to only one order', async () => {
     ).rejects.toMatchObject({ errors: { cartId: ['Already taken'] } })
   })
 })
+
+test('placing an order without a cart throws a base input error', async () => {
+  const store = await createStore()
+
+  await runInObject(Store, store.id, async () => {
+    await expect(
+      Order.place(undefined, store.slug, {
+        customerName: 'Demo Buyer',
+        customerEmail: 'buyer@example.com',
+        shippingAddress: '10 Sample Lane',
+        currency: store.currency,
+        totalPrice: 0,
+      }),
+    ).rejects.toMatchObject({
+      name: 'InvalidInput',
+      errors: {
+        base: ['Your cart is empty. Add an item before placing an order.'],
+      },
+    })
+  })
+})

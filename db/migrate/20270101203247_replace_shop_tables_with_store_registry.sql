@@ -1,7 +1,8 @@
+PRAGMA defer_foreign_keys = true;
+--> statement-breakpoint
 CREATE TABLE `store_listings` (
 	`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
 	`object_id` text NOT NULL,
-	`slug` text NOT NULL,
 	`name` text NOT NULL,
 	`tagline` text NOT NULL,
 	`currency` text NOT NULL,
@@ -13,8 +14,6 @@ CREATE TABLE `store_listings` (
 );
 --> statement-breakpoint
 CREATE UNIQUE INDEX `store_listings_object_id_unique` ON `store_listings` (`object_id`);
---> statement-breakpoint
-CREATE UNIQUE INDEX `store_listings_slug_unique` ON `store_listings` (`slug`);
 --> statement-breakpoint
 CREATE TABLE `registered_objects` (
 	`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
@@ -30,3 +29,17 @@ CREATE TABLE `registered_objects` (
 CREATE UNIQUE INDEX `registered_objects_uuid_unique` ON `registered_objects` (`uuid`);
 --> statement-breakpoint
 CREATE UNIQUE INDEX `registered_objects_lookup_key_unique` ON `registered_objects` (`lookup_key`);
+--> statement-breakpoint
+DROP TABLE `cart_items`;
+--> statement-breakpoint
+DROP TABLE `order_items`;
+--> statement-breakpoint
+DROP TABLE `orders`;
+--> statement-breakpoint
+DROP TABLE `carts`;
+--> statement-breakpoint
+DROP TABLE `products`;
+--> statement-breakpoint
+DROP TABLE `categories`;
+--> statement-breakpoint
+DROP TABLE `stores`;

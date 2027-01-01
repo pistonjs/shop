@@ -8,7 +8,16 @@ const filterSchema = z.object({
 
 export class StoresController extends ApplicationController {
   async index() {
-    const listings = await StoreListing.order('id', 'asc')
+    const addresses = new Map<string, string>()
+    for await (const store of Store.all()) {
+      addresses.set(store.id, store.lookup.slug)
+    }
+
+    const summaries = await StoreListing.order('id', 'asc')
+    const listings = summaries.flatMap((listing) => {
+      const slug = addresses.get(listing.objectId)
+      return slug === undefined ? [] : [{ listing, slug }]
+    })
 
     return this.render(StoresIndex, {
       listings,
