@@ -617,6 +617,14 @@ th {
 }
 
 @media (max-width: 599px) {
+  .table-wrap table {
+    font-size: 0.875rem;
+  }
+  .table-wrap th,
+  .table-wrap td {
+    padding-inline: 0.375rem;
+  }
+
   .cart-table,
   .cart-table tbody {
     display: block;

@@ -41,6 +41,8 @@ export function OrdersShow({
         </dd>
         <dt>Name</dt>
         <dd>{order.customerName}</dd>
+        <dt>Total</dt>
+        <dd>{formatPrice(order.totalPrice, order.currency)}</dd>
       </dl>
 
       <h2>Items</h2>
