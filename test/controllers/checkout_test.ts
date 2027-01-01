@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import { createStore } from '../support/store_helper.js'
 
 const buyer = {
   customerName: 'Hannah Lind',
@@ -13,18 +14,20 @@ function extractCookiePair(response: Response): string {
 }
 
 test('checkout happy path copies product details, decrements stock and opens an unguessable order page', async () => {
-  const store = await StoreFactory.create({ slug: 'quarrel', currency: 'EUR' })
-  const product = await ProductFactory.create({
-    storeId: store.id,
-    name: 'Ochre Lozenge',
-    slug: 'ochre-lozenge',
-    price: 4800,
-    stock: 4,
-    status: 'active',
+  const store = await createStore({ slug: 'quarrel', currency: 'EUR' })
+  const productId = await runInObject(Store, store.id, async () => {
+    const product = await ProductFactory.create({
+      name: 'Ochre Lozenge',
+      slug: 'ochre-lozenge',
+      price: 4800,
+      stock: 4,
+      status: 'active',
+    })
+    return product.id
   })
 
   const add = await request.post('/stores/quarrel/cart/items', {
-    productId: product.id,
+    productId,
     quantity: 2,
   })
   const cookie = extractCookiePair(add)
@@ -39,7 +42,17 @@ test('checkout happy path copies product details, decrements stock and opens an 
     { headers: { cookie } },
   )
 
-  const order = await Order.first()
+  const order = await runInObject(Store, store.id, async () => {
+    const found = await Order.first()
+    return found
+      ? {
+          token: found.token,
+          totalPrice: found.totalPrice,
+          customerEmail: found.customerEmail,
+          orderNumber: found.orderNumber,
+        }
+      : null
+  })
   expect(order).not.toBeNull()
   expect(order!.token.length).toBeGreaterThanOrEqual(32)
   expect(order!.totalPrice).toBe(9600)
@@ -48,8 +61,15 @@ test('checkout happy path copies product details, decrements stock and opens an 
   assertRedirect(checkout, `/stores/quarrel/orders/${order!.token}`, 303)
 
   expect(order!.orderNumber).toBe('QUA-1001')
-  expect((await product.reload()).stock).toBe(2)
+  expect(
+    await runInObject(
+      Store,
+      store.id,
+      async () => (await Product.find(productId)).stock,
+    ),
+  ).toBe(2)
   expect(checkout.headers.get('set-cookie')).toContain('Max-Age=0')
+
   const closedCart = await request.get('/stores/quarrel/cart', undefined, {
     headers: { cookie },
   })
@@ -57,15 +77,18 @@ test('checkout happy path copies product details, decrements stock and opens an 
 
   const nextAdd = await request.post(
     '/stores/quarrel/cart/items',
-    { productId: product.id, quantity: 1 },
+    { productId, quantity: 1 },
     { headers: { cookie } },
   )
   assertRedirect(nextAdd, '/stores/quarrel/cart', 303)
   expect(extractCookiePair(nextAdd)).not.toBe(cookie)
-  expect(await Cart.count()).toBe(2)
+  expect(await runInObject(Store, store.id, () => Cart.count())).toBe(2)
 
   // Changing the product afterwards does not alter the order snapshot.
-  await product.update({ name: 'Renamed Tile', price: 9900 })
+  await runInObject(Store, store.id, async () => {
+    const product = await Product.find(productId)
+    await product.update({ name: 'Renamed Tile', price: 9900 })
+  })
 
   const orderResponse = await request.get(
     `/stores/quarrel/orders/${order!.token}`,
@@ -90,15 +113,14 @@ test('checkout happy path copies product details, decrements stock and opens an 
 })
 
 test('invalid checkout returns 422 with field errors, keeps stock and creates no order', async () => {
-  const store = await StoreFactory.create({ slug: 'quarrel' })
-  const product = await ProductFactory.create({
-    storeId: store.id,
-    stock: 3,
-    status: 'active',
+  const store = await createStore({ slug: 'quarrel' })
+  const { productId, price } = await runInObject(Store, store.id, async () => {
+    const product = await ProductFactory.create({ stock: 3, status: 'active' })
+    return { productId: product.id, price: product.price }
   })
 
   const add = await request.post('/stores/quarrel/cart/items', {
-    productId: product.id,
+    productId,
     quantity: 1,
   })
   const cookie = extractCookiePair(add)
@@ -106,7 +128,7 @@ test('invalid checkout returns 422 with field errors, keeps stock and creates no
   const response = await request.post(
     '/stores/quarrel/checkout',
     {
-      totalPrice: product.price,
+      totalPrice: price,
       currency: store.currency,
       customerName: ' ',
       customerEmail: 'not-an-email',
@@ -125,28 +147,36 @@ test('invalid checkout returns 422 with field errors, keeps stock and creates no
 
   const page = await response.text()
   expect(page).toContain('value="not-an-email"')
-  expect(await Order.count()).toBe(0)
-  expect((await product.reload()).stock).toBe(3)
-  expect(await CartItem.count()).toBe(1)
+  expect(await runInObject(Store, store.id, () => Order.count())).toBe(0)
+  expect(
+    await runInObject(
+      Store,
+      store.id,
+      async () => (await Product.find(productId)).stock,
+    ),
+  ).toBe(3)
+  expect(await runInObject(Store, store.id, () => CartItem.count())).toBe(1)
 })
 
 test('two visitors buying the last piece simultaneously only lets one order succeed', async () => {
-  const store = await StoreFactory.create({ slug: 'quarrel' })
-  const product = await ProductFactory.create({
-    storeId: store.id,
-    name: 'Harbour Scale',
-    slug: 'harbour-scale',
-    price: 6400,
-    stock: 1,
-    status: 'active',
+  const store = await createStore({ slug: 'quarrel' })
+  const { productId, price } = await runInObject(Store, store.id, async () => {
+    const product = await ProductFactory.create({
+      name: 'Harbour Scale',
+      slug: 'harbour-scale',
+      price: 6400,
+      stock: 1,
+      status: 'active',
+    })
+    return { productId: product.id, price: product.price }
   })
 
   const addA = await request.post('/stores/quarrel/cart/items', {
-    productId: product.id,
+    productId,
     quantity: 1,
   })
   const addB = await request.post('/stores/quarrel/cart/items', {
-    productId: product.id,
+    productId,
     quantity: 1,
   })
 
@@ -157,7 +187,7 @@ test('two visitors buying the last piece simultaneously only lets one order succ
     request.post(
       '/stores/quarrel/checkout',
       {
-        totalPrice: product.price,
+        totalPrice: price,
         currency: store.currency,
         customerName: 'First Buyer',
         customerEmail: 'first@example.com',
@@ -168,7 +198,7 @@ test('two visitors buying the last piece simultaneously only lets one order succ
     request.post(
       '/stores/quarrel/checkout',
       {
-        totalPrice: product.price,
+        totalPrice: price,
         currency: store.currency,
         customerName: 'Second Buyer',
         customerEmail: 'second@example.com',
@@ -184,30 +214,43 @@ test('two visitors buying the last piece simultaneously only lets one order succ
   const failed = resA.status === 422 ? resA : resB
   expect(await failed.text()).toContain('Harbour Scale is out of stock.')
 
-  expect((await product.reload()).stock).toBe(0)
-  expect(await Order.count()).toBe(1)
-  expect(await OrderItem.count()).toBe(1)
+  expect(
+    await runInObject(
+      Store,
+      store.id,
+      async () => (await Product.find(productId)).stock,
+    ),
+  ).toBe(0)
+  expect(await runInObject(Store, store.id, () => Order.count())).toBe(1)
+  expect(await runInObject(Store, store.id, () => OrderItem.count())).toBe(1)
 })
 
 test('checkout asks the visitor to confirm a new total after a price or quantity change', async () => {
-  const store = await StoreFactory.create({ slug: 'quarrel', currency: 'EUR' })
-  const product = await ProductFactory.create({
-    storeId: store.id,
-    price: 2500,
-  })
-  const cart = await CartFactory.create({ storeId: store.id })
-  const item = await CartItemFactory.create({
-    cartId: cart.id,
-    productId: product.id,
-  })
+  const store = await createStore({ slug: 'quarrel', currency: 'EUR' })
+  const { productId, itemId, cartToken } = await runInObject(
+    Store,
+    store.id,
+    async () => {
+      const product = await ProductFactory.create({ price: 2500 })
+      const cart = await CartFactory.create()
+      const item = await CartItemFactory.create({
+        cartId: cart.id,
+        productId: product.id,
+      })
+      return { productId: product.id, itemId: item.id, cartToken: cart.token }
+    },
+  )
   const options = {
-    headers: { cookie: `piston_cart_${store.id}=${cart.token}` },
+    headers: { cookie: `piston_cart_${store.id}=${cartToken}` },
   }
   const path = '/stores/quarrel/checkout'
 
   const shown = await request.get(path, undefined, options)
   expect(await shown.text()).toContain('name="totalPrice" value="2500"')
-  await product.update({ name: 'New tile name', price: 2600 })
+  await runInObject(Store, store.id, async () => {
+    const product = await Product.find(productId)
+    await product.update({ name: 'New tile name', price: 2600 })
+  })
 
   const oldPrice = await request.post(
     path,
@@ -220,10 +263,19 @@ test('checkout asks the visitor to confirm a new total after a price or quantity
   expect(pricePage).toContain('name="totalPrice" value="2600"')
   expect(pricePage).toContain('€26.00')
   expect(pricePage).toContain(buyer.customerName)
-  expect(await Order.count()).toBe(0)
-  expect((await product.reload()).stock).toBe(10)
+  expect(await runInObject(Store, store.id, () => Order.count())).toBe(0)
+  expect(
+    await runInObject(
+      Store,
+      store.id,
+      async () => (await Product.find(productId)).stock,
+    ),
+  ).toBe(10)
 
-  await item.update({ quantity: 2 })
+  await runInObject(Store, store.id, async () => {
+    const item = await CartItem.find(itemId)
+    await item.update({ quantity: 2 })
+  })
   const oldQuantity = await request.post(
     path,
     { ...buyer, totalPrice: 2600, currency: store.currency },
@@ -231,8 +283,8 @@ test('checkout asks the visitor to confirm a new total after a price or quantity
   )
   expect(oldQuantity.status).toBe(422)
   expect(await oldQuantity.text()).toContain('name="totalPrice" value="5200"')
-  expect(await OrderItem.count()).toBe(0)
-  expect(await CartItem.count()).toBe(1)
+  expect(await runInObject(Store, store.id, () => OrderItem.count())).toBe(0)
+  expect(await runInObject(Store, store.id, () => CartItem.count())).toBe(1)
 
   const response = await request.post(
     path,
@@ -240,67 +292,115 @@ test('checkout asks the visitor to confirm a new total after a price or quantity
     options,
   )
   expect(response.status).toBe(303)
-  expect(await Order.first()).toMatchObject({ totalPrice: 5200 })
-  expect(await OrderItem.first()).toMatchObject({
+
+  const summary = await runInObject(Store, store.id, async () => {
+    const order = await Order.first()
+    const orderItem = await OrderItem.first()
+    const product = await Product.find(productId)
+    return {
+      orderTotal: order?.totalPrice,
+      item: orderItem
+        ? {
+            productName: orderItem.productName,
+            unitPrice: orderItem.unitPrice,
+            quantity: orderItem.quantity,
+            lineTotal: orderItem.lineTotal,
+          }
+        : null,
+      stock: product.stock,
+    }
+  })
+  expect(summary.orderTotal).toBe(5200)
+  expect(summary.item).toMatchObject({
     productName: 'New tile name',
     unitPrice: 2600,
     quantity: 2,
     lineTotal: 5200,
   })
-  expect((await product.reload()).stock).toBe(8)
+  expect(summary.stock).toBe(8)
 })
 
 test('archiving one product rolls back checkout for every item in the cart', async () => {
-  const store = await StoreFactory.create({ slug: 'quarrel' })
-  const cart = await CartFactory.create({ storeId: store.id })
-  const active = await ProductFactory.create({ storeId: store.id })
-  const archived = await ProductFactory.create({ storeId: store.id })
-  for (const product of [active, archived]) {
-    await CartItemFactory.create({ cartId: cart.id, productId: product.id })
-  }
+  const store = await createStore({ slug: 'quarrel' })
+  const { activeId, archivedId, archivedName, totalPrice, cartToken } =
+    await runInObject(Store, store.id, async () => {
+      const cart = await CartFactory.create()
+      const active = await ProductFactory.create()
+      const archived = await ProductFactory.create()
+      for (const product of [active, archived]) {
+        await CartItemFactory.create({
+          cartId: cart.id,
+          productId: product.id,
+        })
+      }
+      return {
+        activeId: active.id,
+        archivedId: archived.id,
+        archivedName: archived.name,
+        totalPrice: active.price + archived.price,
+        cartToken: cart.token,
+      }
+    })
 
   const options = {
-    headers: { cookie: `piston_cart_${store.id}=${cart.token}` },
+    headers: { cookie: `piston_cart_${store.id}=${cartToken}` },
   }
   const path = '/stores/quarrel/checkout'
   expect((await request.get(path, undefined, options)).status).toBe(200)
-  await archived.update({ status: 'archived' })
+
+  await runInObject(Store, store.id, async () => {
+    const product = await Product.find(archivedId)
+    await product.update({ status: 'archived' })
+  })
 
   const response = await request.post(
     path,
-    {
-      ...buyer,
-      totalPrice: active.price + archived.price,
-      currency: store.currency,
-    },
+    { ...buyer, totalPrice, currency: store.currency },
     options,
   )
 
   expect(response.status).toBe(422)
   expect(await response.text()).toContain(
-    `${archived.name} is no longer available.`,
+    `${archivedName} is no longer available.`,
   )
-  expect(await Order.count()).toBe(0)
-  expect(await OrderItem.count()).toBe(0)
-  expect(await CartItem.count()).toBe(2)
-  expect((await active.reload()).stock).toBe(10)
-  expect((await archived.reload()).stock).toBe(10)
+  await runInObject(Store, store.id, async () => {
+    expect(await Order.count()).toBe(0)
+    expect(await OrderItem.count()).toBe(0)
+    expect(await CartItem.count()).toBe(2)
+    expect((await Product.find(activeId)).stock).toBe(10)
+    expect((await Product.find(archivedId)).stock).toBe(10)
+  })
 })
 
 test('checkout asks the visitor to confirm a new currency even when the total is unchanged', async () => {
-  const store = await StoreFactory.create({ slug: 'quarrel', currency: 'EUR' })
-  const product = await ProductFactory.create({ storeId: store.id })
-  const cart = await CartFactory.create({ storeId: store.id })
-  await CartItemFactory.create({ cartId: cart.id, productId: product.id })
+  const store = await createStore({ slug: 'quarrel', currency: 'EUR' })
+  const { productId, price, cartToken } = await runInObject(
+    Store,
+    store.id,
+    async () => {
+      const product = await ProductFactory.create()
+      const cart = await CartFactory.create()
+      await CartItemFactory.create({ cartId: cart.id, productId: product.id })
+      return {
+        productId: product.id,
+        price: product.price,
+        cartToken: cart.token,
+      }
+    },
+  )
   const options = {
-    headers: { cookie: `piston_cart_${store.id}=${cart.token}` },
+    headers: { cookie: `piston_cart_${store.id}=${cartToken}` },
   }
   const path = '/stores/quarrel/checkout'
-  const original = { ...buyer, totalPrice: product.price, currency: 'EUR' }
+  const original = { ...buyer, totalPrice: price, currency: 'EUR' }
 
   const page = await request.get(path, undefined, options)
   expect(await page.text()).toContain('name="currency" value="EUR"')
-  await store.update({ currency: 'GBP' })
+
+  await runInObject(Store, store.id, async () => {
+    const profile = await StoreProfile.current()
+    await profile.update({ currency: 'GBP' })
+  })
 
   const rejected = await request.post(path, original, options)
   expect(rejected.status).toBe(422)
@@ -308,8 +408,14 @@ test('checkout asks the visitor to confirm a new currency even when the total is
   expect(updatedPage).toContain('The price changed.')
   expect(updatedPage).toContain('name="currency" value="GBP"')
   expect(updatedPage).toContain('£25.00')
-  expect(await Order.count()).toBe(0)
-  expect((await product.reload()).stock).toBe(10)
+  expect(await runInObject(Store, store.id, () => Order.count())).toBe(0)
+  expect(
+    await runInObject(
+      Store,
+      store.id,
+      async () => (await Product.find(productId)).stock,
+    ),
+  ).toBe(10)
 
   const accepted = await request.post(
     path,
@@ -317,9 +423,18 @@ test('checkout asks the visitor to confirm a new currency even when the total is
     options,
   )
   expect(accepted.status).toBe(303)
-  expect(await Order.first()).toMatchObject({
-    currency: 'GBP',
-    totalPrice: product.price,
+  const result = await runInObject(Store, store.id, async () => {
+    const order = await Order.first()
+    const product = await Product.find(productId)
+    return {
+      currency: order?.currency,
+      totalPrice: order?.totalPrice,
+      stock: product.stock,
+    }
   })
-  expect((await product.reload()).stock).toBe(9)
+  expect(result).toEqual({
+    currency: 'GBP',
+    totalPrice: price,
+    stock: 9,
+  })
 })

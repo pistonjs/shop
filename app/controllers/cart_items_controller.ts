@@ -1,7 +1,6 @@
 import * as z from 'zod'
 import { cartQuantityLimit } from '../forms/cart_quantity_form.js'
-import { writeCartToken } from '../../lib/cart_cookie.js'
-import { findOpenStoreCart, loadStoreCart } from '../../lib/cart_store.js'
+import { readCartToken, writeCartToken } from '../../lib/cart_cookie.js'
 import { MAX_CART_QUANTITY } from '../../lib/validation.js'
 
 const addItemSchema = z.object({ productId: z.int().min(1) })
@@ -28,31 +27,22 @@ function checkQuantity(product: Product, quantity: number): void {
 
 export class CartItemsController extends ApplicationController {
   async create() {
-    const store = await Store.findBySlug(this.params.slug)
+    const store = await StoreProfile.forSlug(this.params.slug)
     const { productId } = await this.params.parse(addItemSchema)
-
-    const product = await Product.activeForStore(store.id)
-      .include('category')
-      .find(productId)
+    const product = await Product.active().include('category').find(productId)
 
     try {
       const { quantity } = await this.params.parse(CartQuantityForm)
-      const cart = await findOpenStoreCart(this.c, store.id)
-      const existing = cart
-        ? await CartItem.where({ cartId: cart.id, productId }).first()
-        : null
-
-      checkQuantity(product, (existing?.quantity ?? 0) + quantity)
-
-      const destination =
-        cart ??
-        (await Cart.create({ storeId: store.id, token: crypto.randomUUID() }))
-      await CartItem.addQuantity(destination.id, productId, quantity)
-      if (!cart) writeCartToken(this.c, store.id, destination.token)
+      const { cartToken } = await Store.get(store.objectId).addCartItem({
+        cartToken: readCartToken(this.c, store.objectId),
+        productId,
+        quantity,
+      })
+      if (cartToken) writeCartToken(this.c, store.objectId, cartToken)
     } catch (error) {
       if (!(error instanceof InvalidInput) || !this.wantsHtml) throw error
 
-      const cart = await loadStoreCart(this.c, store)
+      const cart = await Cart.loadOpen(readCartToken(this.c, store.objectId))
 
       return this.render(
         ProductsShow,
@@ -70,8 +60,10 @@ export class CartItemsController extends ApplicationController {
   }
 
   async update() {
-    const store = await Store.findBySlug(this.params.slug)
-    const cart = await findOpenStoreCart(this.c, store.id)
+    const store = await StoreProfile.forSlug(this.params.slug)
+    const cart = await Cart.findOpenByToken(
+      readCartToken(this.c, store.objectId),
+    )
 
     if (!cart) {
       throw new RecordNotFound('CartItem', this.params.id)
@@ -92,7 +84,7 @@ export class CartItemsController extends ApplicationController {
         CartsShow,
         {
           store,
-          cart: await loadStoreCart(this.c, store),
+          cart: await Cart.loadOpen(readCartToken(this.c, store.objectId)),
           rejectedItem: {
             id: item.id,
             form: this.form(CartQuantityForm, error),
@@ -106,8 +98,10 @@ export class CartItemsController extends ApplicationController {
   }
 
   async destroy() {
-    const store = await Store.findBySlug(this.params.slug)
-    const cart = await findOpenStoreCart(this.c, store.id)
+    const store = await StoreProfile.forSlug(this.params.slug)
+    const cart = await Cart.findOpenByToken(
+      readCartToken(this.c, store.objectId),
+    )
 
     if (!cart) {
       throw new RecordNotFound('CartItem', this.params.id)

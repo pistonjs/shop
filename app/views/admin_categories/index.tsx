@@ -1,8 +1,10 @@
+import { type StoreView } from '../../models/store_profile.js'
+
 export function AdminCategoriesIndex({
   store,
   categories,
 }: {
-  store: Store
+  store: StoreView
   categories: readonly (Category & { products: readonly Product[] })[]
 }) {
   return (

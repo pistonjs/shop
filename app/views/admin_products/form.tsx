@@ -1,3 +1,4 @@
+import { type StoreView } from '../../models/store_profile.js'
 import { MOTIF_LABELS, PATTERN_MOTIFS } from '../../../lib/patterns.js'
 import { PRODUCT_STATUSES } from '../../../lib/validation.js'
 
@@ -9,7 +10,7 @@ export function AdminProductsForm({
   stockBefore,
   stockConflict,
 }: {
-  store: Store
+  store: StoreView
   categories: readonly Category[]
   form: Form<Product>
   action: string

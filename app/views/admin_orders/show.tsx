@@ -1,3 +1,4 @@
+import { type StoreView } from '../../models/store_profile.js'
 import { formatPrice } from '../../../lib/money.js'
 import { ORDER_STATUSES } from '../../../lib/validation.js'
 
@@ -7,7 +8,7 @@ export function AdminOrdersShow({
   items,
   errorMessage,
 }: {
-  store: Store
+  store: StoreView
   order: Order
   items: readonly OrderItem[]
   errorMessage?: string

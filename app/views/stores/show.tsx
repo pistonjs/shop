@@ -1,3 +1,4 @@
+import { type StoreView } from '../../models/store_profile.js'
 import { formatPrice } from '../../../lib/money.js'
 
 const TILE_RHYTHM = [
@@ -19,7 +20,7 @@ export function StoresShow({
   products,
   cartCount,
 }: {
-  store: Store
+  store: StoreView
   categories: readonly Category[]
   activeCategory: Category | null
   products: readonly (Product & { category: Category | null })[]

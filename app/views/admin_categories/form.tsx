@@ -1,10 +1,12 @@
+import { type StoreView } from '../../models/store_profile.js'
+
 export function AdminCategoriesForm({
   store,
   form,
   action,
   method,
 }: {
-  store: Store
+  store: StoreView
   form: Form<Category>
   action: string
   method?: 'PATCH'

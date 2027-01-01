@@ -1,17 +1,13 @@
-import { and, eq } from 'drizzle-orm'
-
 export class AdminCategoriesController extends AdminController {
   async index() {
-    const store = await Store.findBySlug(this.params.store)
-    const categories = await Category.where({ storeId: store.id })
-      .order('name', 'asc')
-      .include('products')
+    const store = await StoreProfile.forSlug(this.params.store)
+    const categories = await Category.order('name', 'asc').include('products')
 
     return this.render(AdminCategoriesIndex, { store, categories })
   }
 
   async new() {
-    const store = await Store.findBySlug(this.params.store)
+    const store = await StoreProfile.forSlug(this.params.store)
 
     return this.render(AdminCategoriesNew, {
       store,
@@ -20,18 +16,16 @@ export class AdminCategoriesController extends AdminController {
   }
 
   async create() {
-    const store = await Store.findBySlug(this.params.store)
+    const store = await StoreProfile.forSlug(this.params.store)
     const input = await this.params.permit(Category, 'name', 'slug')
-    await Category.create({ ...input, storeId: store.id })
+    await Category.create(input)
 
     return this.redirect(pathTo(AdminCategoriesController, 'index', store.slug))
   }
 
   async edit() {
-    const store = await Store.findBySlug(this.params.store)
-    const category = await Category.where({ storeId: store.id }).find(
-      this.params.id,
-    )
+    const store = await StoreProfile.forSlug(this.params.store)
+    const category = await Category.find(this.params.id)
 
     return this.render(AdminCategoriesEdit, {
       store,
@@ -41,10 +35,8 @@ export class AdminCategoriesController extends AdminController {
   }
 
   async update() {
-    const store = await Store.findBySlug(this.params.store)
-    const category = await Category.where({ storeId: store.id }).find(
-      this.params.id,
-    )
+    const store = await StoreProfile.forSlug(this.params.store)
+    const category = await Category.find(this.params.id)
     const input = await this.params.permit(category, 'name', 'slug')
     await category.update(input)
 
@@ -52,31 +44,9 @@ export class AdminCategoriesController extends AdminController {
   }
 
   async destroy() {
-    const store = await Store.findBySlug(this.params.store)
-    const category = await Category.where({ storeId: store.id }).find(
-      this.params.id,
-    )
-
-    const unlinkProducts = db()
-      .update(Product.table)
-      .set({ categoryId: null, updatedAt: new Date() })
-      .where(
-        and(
-          eq(Product.table.storeId, store.id),
-          eq(Product.table.categoryId, category.id),
-        ),
-      )
-
-    const deleteCategory = db()
-      .delete(Category.table)
-      .where(
-        and(
-          eq(Category.table.id, category.id),
-          eq(Category.table.storeId, store.id),
-        ),
-      )
-
-    await db().batch([unlinkProducts, deleteCategory])
+    const store = await StoreProfile.forSlug(this.params.store)
+    const category = await Category.find(this.params.id)
+    await Store.get(store.objectId).deleteCategory(category.id)
 
     return this.redirect(pathTo(AdminCategoriesController, 'index', store.slug))
   }

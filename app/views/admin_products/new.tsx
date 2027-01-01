@@ -1,9 +1,11 @@
+import { type StoreView } from '../../models/store_profile.js'
+
 export function AdminProductsNew({
   store,
   categories,
   form,
 }: {
-  store: Store
+  store: StoreView
   categories: readonly Category[]
   form: Form<Product>
 }) {

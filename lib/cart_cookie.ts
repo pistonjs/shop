@@ -3,17 +3,17 @@ import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 
 const THIRTY_DAYS = 60 * 60 * 24 * 30
 
-function cartCookieName(storeId: number): string {
+function cartCookieName(storeId: string): string {
   return `piston_cart_${storeId}`
 }
 
-export function readCartToken(c: Context, storeId: number): string | undefined {
+export function readCartToken(c: Context, storeId: string): string | undefined {
   return getCookie(c, cartCookieName(storeId))
 }
 
 export function writeCartToken(
   c: Context,
-  storeId: number,
+  storeId: string,
   token: string,
 ): void {
   const secure = new URL(c.req.url).protocol === 'https:'
@@ -27,6 +27,6 @@ export function writeCartToken(
   })
 }
 
-export function clearCartToken(c: Context, storeId: number): void {
+export function clearCartToken(c: Context, storeId: string): void {
   deleteCookie(c, cartCookieName(storeId), { path: '/' })
 }

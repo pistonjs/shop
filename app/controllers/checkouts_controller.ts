@@ -1,14 +1,10 @@
-import { clearCartToken } from '../../lib/cart_cookie.js'
-import {
-  findStoreCart,
-  loadStoreCart,
-  type LoadedCart,
-} from '../../lib/cart_store.js'
-import { placeOrder } from '../../lib/checkout.js'
+import { type LoadedCart } from '../models/cart.js'
+import { type StoreView } from '../models/store_profile.js'
+import { clearCartToken, readCartToken } from '../../lib/cart_cookie.js'
 
 function checkoutError(
   cart: LoadedCart,
-  store: Store,
+  store: StoreView,
   checkout: CheckoutForm,
 ): string {
   if (cart.items.length === 0) {
@@ -36,8 +32,8 @@ function checkoutError(
 
 export class CheckoutsController extends ApplicationController {
   async new() {
-    const store = await Store.findBySlug(this.params.slug)
-    const cart = await loadStoreCart(this.c, store)
+    const store = await StoreProfile.forSlug(this.params.slug)
+    const cart = await Cart.loadOpen(readCartToken(this.c, store.objectId))
 
     return this.render(CheckoutsNew, {
       store,
@@ -47,16 +43,22 @@ export class CheckoutsController extends ApplicationController {
   }
 
   async create() {
-    const store = await Store.findBySlug(this.params.slug)
+    const store = await StoreProfile.forSlug(this.params.slug)
     const checkout = await this.params.parse(CheckoutForm)
-    const cart = await findStoreCart(this.c, store.id)
+    const cart = await Cart.findByToken(readCartToken(this.c, store.objectId))
     const order = cart
-      ? await placeOrder({ storeId: store.id, cartId: cart.id, ...checkout })
+      ? await Store.get(store.objectId).placeOrder({
+          cartId: cart.id,
+          slug: store.slug,
+          ...checkout,
+        })
       : null
 
     if (!order) {
-      const currentStore = await store.reload()
-      const refreshedCart = await loadStoreCart(this.c, currentStore)
+      const currentStore = await StoreProfile.forSlug(this.params.slug)
+      const refreshedCart = await Cart.loadOpen(
+        readCartToken(this.c, currentStore.objectId),
+      )
       const error = new InvalidInput({
         base: [checkoutError(refreshedCart, currentStore, checkout)],
       })
@@ -73,7 +75,7 @@ export class CheckoutsController extends ApplicationController {
       )
     }
 
-    clearCartToken(this.c, store.id)
+    clearCartToken(this.c, store.objectId)
 
     return this.redirect(
       pathTo(OrdersController, 'show', store.slug, order.token),

@@ -1,6 +1,6 @@
 import * as z from 'zod'
 import { isAdminOpen } from '../../lib/admin_gate.js'
-import { loadStoreCart } from '../../lib/cart_store.js'
+import { readCartToken } from '../../lib/cart_cookie.js'
 
 const filterSchema = z.object({
   category: z.string().trim().optional(),
@@ -8,49 +8,24 @@ const filterSchema = z.object({
 
 export class StoresController extends ApplicationController {
   async index() {
-    const stores = await Store.order('id', 'asc')
-    const activeProducts = await Product.where({ status: 'active' }).order(
-      'id',
-      'asc',
-    )
-
-    const productsByStore = new Map<number, Product[]>()
-
-    for (const product of activeProducts) {
-      const list = productsByStore.get(product.storeId) ?? []
-      list.push(product)
-      productsByStore.set(product.storeId, list)
-    }
-
-    const entries = stores.map((store) => {
-      const list = productsByStore.get(store.id) ?? []
-
-      return {
-        store,
-        productCount: list.length,
-        samples: list.slice(0, 3),
-      }
-    })
+    const listings = await StoreListing.order('id', 'asc')
 
     return this.render(StoresIndex, {
-      entries,
+      listings,
       adminOpen: isAdminOpen(this.c.env),
     })
   }
 
   async show() {
-    const store = await Store.findBySlug(this.params.slug)
+    const store = await StoreProfile.forSlug(this.params.slug)
     const { category: categorySlug } = await this.params.parse(filterSchema)
-    const categories = await Category.where({ storeId: store.id }).order(
-      'name',
-      'asc',
-    )
+    const categories = await Category.order('name', 'asc')
 
     const activeCategory = categorySlug
       ? (categories.find((cat) => cat.slug === categorySlug) ?? null)
       : null
 
-    let query = Product.activeForStore(store.id)
+    let query = Product.active()
 
     if (activeCategory) {
       query = query.where({ categoryId: activeCategory.id })
@@ -60,7 +35,7 @@ export class StoresController extends ApplicationController {
 
     const [products, cart] = await Promise.all([
       query.order('id', 'asc').include('category'),
-      loadStoreCart(this.c, store),
+      Cart.loadOpen(readCartToken(this.c, store.objectId)),
     ])
 
     return this.render(StoresShow, {

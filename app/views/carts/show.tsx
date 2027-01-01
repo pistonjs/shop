@@ -1,4 +1,5 @@
-import { type LoadedCart } from '../../../lib/cart_store.js'
+import { type LoadedCart } from '../../models/cart.js'
+import { type StoreView } from '../../models/store_profile.js'
 import { formatPrice } from '../../../lib/money.js'
 import { MAX_CART_QUANTITY } from '../../../lib/validation.js'
 
@@ -7,7 +8,7 @@ export function CartsShow({
   cart,
   rejectedItem,
 }: {
-  store: Store
+  store: StoreView
   cart: LoadedCart
   rejectedItem?: { id: number; form: Form<CartQuantityForm> }
 }) {

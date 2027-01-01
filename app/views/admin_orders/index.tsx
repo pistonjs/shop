@@ -1,10 +1,11 @@
+import { type StoreView } from '../../models/store_profile.js'
 import { formatPrice } from '../../../lib/money.js'
 
 export function AdminOrdersIndex({
   store,
   orders,
 }: {
-  store: Store
+  store: StoreView
   orders: readonly (Order & { items: readonly OrderItem[] })[]
 }) {
   return (

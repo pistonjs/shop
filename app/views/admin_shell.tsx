@@ -1,4 +1,5 @@
 import { type Child } from 'hono/jsx'
+import { type StoreView } from '../models/store_profile.js'
 import { storeTheme } from '../../lib/color.js'
 
 type AdminSection = 'orders' | 'products' | 'categories' | 'settings'
@@ -8,7 +9,7 @@ export function AdminShell({
   active,
   children,
 }: {
-  store: Store
+  store: StoreView
   active: AdminSection
   children: Child
 }) {

@@ -1,3 +1,4 @@
+import { type StoreView } from '../../models/store_profile.js'
 import { formatPrice } from '../../../lib/money.js'
 
 export function OrdersShow({
@@ -6,7 +7,7 @@ export function OrdersShow({
   items,
   cartCount,
 }: {
-  store: Store
+  store: StoreView
   order: Order
   items: readonly (OrderItem & { product: Product | null })[]
   cartCount: number

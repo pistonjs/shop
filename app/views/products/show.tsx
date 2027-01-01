@@ -1,3 +1,4 @@
+import { type StoreView } from '../../models/store_profile.js'
 import { formatPrice } from '../../../lib/money.js'
 import { MOTIF_LABELS } from '../../../lib/patterns.js'
 import { MAX_CART_QUANTITY } from '../../../lib/validation.js'
@@ -8,7 +9,7 @@ export function ProductsShow({
   cartCount,
   quantityForm,
 }: {
-  store: Store
+  store: StoreView
   product: Product & { category: Category | null }
   cartCount: number
   quantityForm: Form<CartQuantityForm>

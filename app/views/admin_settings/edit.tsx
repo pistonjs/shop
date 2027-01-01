@@ -1,3 +1,4 @@
+import { type StoreView } from '../../models/store_profile.js'
 import { contrastRatio, storeTheme } from '../../../lib/color.js'
 import { CURRENCIES } from '../../../lib/validation.js'
 
@@ -5,8 +6,8 @@ export function AdminSettingsEdit({
   store,
   form,
 }: {
-  store: Store
-  form: Form<Store>
+  store: StoreView
+  form: Form<StoreSettingsForm>
 }) {
   const {
     '--accent': accent,

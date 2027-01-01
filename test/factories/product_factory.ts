@@ -1,5 +1,4 @@
-export const ProductFactory = factory(Product, async ({ index, values }) => ({
-  storeId: values.storeId ?? (await StoreFactory.create()).id,
+export const ProductFactory = factory(Product, ({ index }) => ({
   name: `Product ${index}`,
   slug: `product-${index}`,
   description: `Description for product ${index}.`,

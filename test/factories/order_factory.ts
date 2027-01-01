@@ -1,10 +1,9 @@
 export const OrderFactory = factory(Order, async ({ index, values }) => {
   const cart = values.cartId
     ? await Cart.find(values.cartId)
-    : await CartFactory.create({ storeId: values.storeId })
+    : await CartFactory.create()
 
   return {
-    storeId: cart.storeId,
     cartId: cart.id,
     token: crypto.randomUUID(),
     orderNumber: `ORD-${1000 + index}`,

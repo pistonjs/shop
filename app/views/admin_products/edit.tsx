@@ -1,3 +1,5 @@
+import { type StoreView } from '../../models/store_profile.js'
+
 export function AdminProductsEdit({
   store,
   product,
@@ -6,7 +8,7 @@ export function AdminProductsEdit({
   stockBefore,
   stockConflict,
 }: {
-  store: Store
+  store: StoreView
   product: Product
   categories: readonly Category[]
   form: Form<Product>

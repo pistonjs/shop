@@ -1,20 +1,23 @@
 import { env } from 'cloudflare:workers'
 import { expect, test } from 'vitest'
+import { createStore } from '../support/store_helper.js'
 
 test('GET / lists stores with links and hides admin links when ADMIN_OPEN is unset', async () => {
-  const quarrel = await StoreFactory.create({
+  const quarrel = await createStore({
     name: 'Quarrel',
     slug: 'quarrel',
     tagline: 'Glazed ceramic tiles.',
     currency: 'EUR',
   })
 
-  await ProductFactory.create({
-    storeId: quarrel.id,
-    name: 'Ochre Lozenge',
-    slug: 'ochre-lozenge',
-    status: 'active',
-  })
+  await runInObject(Store, quarrel.id, () =>
+    ProductFactory.create({
+      name: 'Ochre Lozenge',
+      slug: 'ochre-lozenge',
+      status: 'active',
+    }),
+  )
+  await runJobs()
 
   const response = await request.get('/')
   const page = await response.text()
@@ -27,56 +30,48 @@ test('GET / lists stores with links and hides admin links when ADMIN_OPEN is uns
 })
 
 test('storefront shows active products, formats prices and filters by category link', async () => {
-  const store = await StoreFactory.create({
+  const store = await createStore({
     name: 'Quarrel',
     slug: 'quarrel',
     currency: 'EUR',
   })
 
-  const floors = await CategoryFactory.create({
-    storeId: store.id,
-    name: 'Floor tiles',
-    slug: 'floor-tiles',
-  })
+  await runInObject(Store, store.id, async () => {
+    const floors = await CategoryFactory.create({
+      name: 'Floor tiles',
+      slug: 'floor-tiles',
+    })
+    const walls = await CategoryFactory.create({
+      name: 'Wall tiles',
+      slug: 'wall-tiles',
+    })
 
-  const walls = await CategoryFactory.create({
-    storeId: store.id,
-    name: 'Wall tiles',
-    slug: 'wall-tiles',
-  })
-
-  await ProductFactory.create({
-    storeId: store.id,
-    categoryId: floors.id,
-    name: 'Ochre Lozenge',
-    slug: 'ochre-lozenge',
-    price: 4800,
-    status: 'active',
-  })
-
-  await ProductFactory.create({
-    storeId: store.id,
-    categoryId: walls.id,
-    name: 'Cobalt Fan',
-    slug: 'cobalt-fan',
-    price: 6200,
-    status: 'active',
-  })
-
-  await ProductFactory.create({
-    storeId: store.id,
-    categoryId: floors.id,
-    name: 'Kiln Draft',
-    slug: 'kiln-draft',
-    status: 'draft',
-  })
-
-  await ProductFactory.create({
-    storeId: store.id,
-    categoryId: floors.id,
-    name: 'Old Archived',
-    slug: 'old-archived',
-    status: 'archived',
+    await ProductFactory.create({
+      categoryId: floors.id,
+      name: 'Ochre Lozenge',
+      slug: 'ochre-lozenge',
+      price: 4800,
+      status: 'active',
+    })
+    await ProductFactory.create({
+      categoryId: walls.id,
+      name: 'Cobalt Fan',
+      slug: 'cobalt-fan',
+      price: 6200,
+      status: 'active',
+    })
+    await ProductFactory.create({
+      categoryId: floors.id,
+      name: 'Kiln Draft',
+      slug: 'kiln-draft',
+      status: 'draft',
+    })
+    await ProductFactory.create({
+      categoryId: floors.id,
+      name: 'Old Archived',
+      slug: 'old-archived',
+      status: 'archived',
+    })
   })
 
   const allResponse = await request.get('/stores/quarrel')
@@ -104,18 +99,20 @@ test('storefront shows active products, formats prices and filters by category l
 })
 
 test('product page renders escaped text, repeating pattern and out-of-stock state', async () => {
-  const store = await StoreFactory.create({ slug: 'quarrel', currency: 'GBP' })
-  const product = await ProductFactory.create({
-    storeId: store.id,
-    name: 'Tile <script>bad</script>',
-    slug: 'tile-script',
-    description: 'Glazed <b>clay</b>.',
-    price: 1950,
-    stock: 0,
-    status: 'active',
+  const store = await createStore({ slug: 'quarrel', currency: 'GBP' })
+  const productSlug = await runInObject(Store, store.id, async () => {
+    const product = await ProductFactory.create({
+      name: 'Tile <script>bad</script>',
+      slug: 'tile-script',
+      description: 'Glazed <b>clay</b>.',
+      price: 1950,
+      stock: 0,
+      status: 'active',
+    })
+    return product.slug
   })
 
-  const response = await request.get(`/stores/quarrel/products/${product.slug}`)
+  const response = await request.get(`/stores/quarrel/products/${productSlug}`)
   const page = await response.text()
 
   expect(response.status).toBe(200)
@@ -130,14 +127,20 @@ test('product page renders escaped text, repeating pattern and out-of-stock stat
 test('only the platform home links to the admin when it is open', async () => {
   env.ADMIN_OPEN = 'true'
   try {
-    const store = await StoreFactory.create({ slug: 'quarrel' })
-    const product = await ProductFactory.create({ storeId: store.id })
+    const store = await createStore({ slug: 'quarrel' })
+    const productSlug = await runInObject(
+      Store,
+      store.id,
+      async () => (await ProductFactory.create()).slug,
+    )
+    await runJobs()
+
     const home = await request.get('/')
     expect(await home.text()).toContain('href="/admin/quarrel"')
 
     for (const path of [
       '/stores/quarrel',
-      `/stores/quarrel/products/${product.slug}`,
+      `/stores/quarrel/products/${productSlug}`,
       '/stores/quarrel/cart',
       '/stores/quarrel/checkout',
     ]) {

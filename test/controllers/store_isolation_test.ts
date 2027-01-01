@@ -1,5 +1,6 @@
 import { env } from 'cloudflare:workers'
 import { afterEach, expect, test } from 'vitest'
+import { createStore } from '../support/store_helper.js'
 
 afterEach(() => {
   delete env.ADMIN_OPEN
@@ -7,37 +8,61 @@ afterEach(() => {
 
 test('public and admin routes reject records owned by another store', async () => {
   env.ADMIN_OPEN = 'true'
-  const quarrel = await StoreFactory.create({ slug: 'quarrel' })
-  const selvedge = await StoreFactory.create({ slug: 'selvedge' })
-  const order = await OrderFactory.create({ storeId: selvedge.id })
-  const category = await CategoryFactory.create({ storeId: selvedge.id })
-  const foreignProduct = await ProductFactory.create({
-    storeId: selvedge.id,
-    categoryId: category.id,
-  })
-  const localProduct = await ProductFactory.create({ storeId: quarrel.id })
-  const localCart = await CartFactory.create({ storeId: quarrel.id })
-  const foreignCart = await CartFactory.create({ storeId: selvedge.id })
-  const foreignItem = await CartItemFactory.create({
-    cartId: foreignCart.id,
-    productId: foreignProduct.id,
+  const quarrel = await createStore({ slug: 'quarrel' })
+  const selvedge = await createStore({ slug: 'selvedge' })
+
+  const local = await runInObject(Store, quarrel.id, async () => {
+    const product = await ProductFactory.create()
+    const cart = await CartFactory.create()
+    return { productId: product.id, cartToken: cart.token }
   })
 
-  const foreignAdminOrder = `/admin/quarrel/orders/${order.id}`
-  const foreignAdminProduct = `/admin/quarrel/products/${foreignProduct.id}`
-  const foreignAdminCategory = `/admin/quarrel/categories/${category.id}`
-  const foreignCartItem = `/stores/quarrel/cart/items/${foreignItem.id}`
+  // Create extra rows in Selvedge so its IDs do not match Quarrel's row 1.
+  const foreign = await runInObject(Store, selvedge.id, async () => {
+    await CategoryFactory.create()
+    const category = await CategoryFactory.create({ slug: 'selvedge-only' })
+    await ProductFactory.create()
+    const product = await ProductFactory.create({
+      categoryId: category.id,
+      slug: 'selvedge-cloth',
+    })
+    await OrderFactory.create()
+    const order = await OrderFactory.create()
+    const cart = await CartFactory.create()
+    await CartItemFactory.create({ cartId: cart.id, productId: product.id })
+    const secondCart = await CartFactory.create()
+    const item = await CartItemFactory.create({
+      cartId: secondCart.id,
+      productId: product.id,
+    })
+
+    return {
+      orderId: order.id,
+      orderToken: order.token,
+      categoryId: category.id,
+      categorySlug: category.slug,
+      productId: product.id,
+      productSlug: product.slug,
+      cartToken: secondCart.token,
+      itemId: item.id,
+    }
+  })
+
+  const foreignAdminOrder = `/admin/quarrel/orders/${foreign.orderId}`
+  const foreignAdminProduct = `/admin/quarrel/products/${foreign.productId}`
+  const foreignAdminCategory = `/admin/quarrel/categories/${foreign.categoryId}`
+  const foreignCartItem = `/stores/quarrel/cart/items/${foreign.itemId}`
   const localCookie = {
-    headers: { cookie: `piston_cart_${quarrel.id}=${localCart.token}` },
+    headers: { cookie: `piston_cart_${quarrel.id}=${local.cartToken}` },
   }
   const foreignCookie = {
-    headers: { cookie: `piston_cart_${quarrel.id}=${foreignCart.token}` },
+    headers: { cookie: `piston_cart_${quarrel.id}=${foreign.cartToken}` },
   }
 
   for (const path of [
-    `/stores/quarrel/orders/${order.token}`,
-    `/stores/quarrel/products/${foreignProduct.slug}`,
-    `/stores/quarrel?category=${category.slug}`,
+    `/stores/quarrel/orders/${foreign.orderToken}`,
+    `/stores/quarrel/products/${foreign.productSlug}`,
+    `/stores/quarrel?category=${foreign.categorySlug}`,
     foreignAdminOrder,
     `${foreignAdminProduct}/edit`,
     `${foreignAdminCategory}/edit`,
@@ -58,7 +83,7 @@ test('public and admin routes reject records owned by another store', async () =
     [foreignCartItem, { _method: 'DELETE' }, foreignCookie],
     [
       '/stores/quarrel/cart/items',
-      { productId: foreignProduct.id, quantity: 1 },
+      { productId: foreign.productId, quantity: 1 },
       localCookie,
     ],
   ] as const) {
@@ -68,7 +93,7 @@ test('public and admin routes reject records owned by another store', async () =
   const create = await request.json.post('/admin/quarrel/products', {
     name: 'Tile',
     slug: 'tile',
-    categoryId: category.id,
+    categoryId: foreign.categoryId,
     description: 'Glazed tile.',
     price: 2500,
     stock: 5,
@@ -82,9 +107,15 @@ test('public and admin routes reject records owned by another store', async () =
   await assertInvalid(create, 'categoryId', 'Does not exist')
 
   const update = await request.json.patch(
-    `/admin/quarrel/products/${localProduct.id}`,
-    { categoryId: category.id },
+    `/admin/quarrel/products/${local.productId}`,
+    { categoryId: foreign.categoryId },
   )
   await assertInvalid(update, 'categoryId', 'Does not exist')
-  expect((await localProduct.reload()).categoryId).toBeNull()
+  expect(
+    await runInObject(
+      Store,
+      quarrel.id,
+      async () => (await Product.find(local.productId)).categoryId,
+    ),
+  ).toBeNull()
 })

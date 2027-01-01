@@ -1,4 +1,5 @@
-import { type LoadedCart } from '../../../lib/cart_store.js'
+import { type LoadedCart } from '../../models/cart.js'
+import { type StoreView } from '../../models/store_profile.js'
 import { formatPrice } from '../../../lib/money.js'
 
 export function CheckoutsNew({
@@ -6,7 +7,7 @@ export function CheckoutsNew({
   cart,
   form,
 }: {
-  store: Store
+  store: StoreView
   cart: LoadedCart
   form: Form<CheckoutForm>
 }) {

@@ -1,4 +1,5 @@
 import { type Child } from 'hono/jsx'
+import { type StoreView } from '../models/store_profile.js'
 import { storeTheme } from '../../lib/color.js'
 
 export function StoreShell({
@@ -7,7 +8,7 @@ export function StoreShell({
   bleed = false,
   children,
 }: {
-  store: Store
+  store: StoreView
   cartCount: number
   bleed?: boolean
   children: Child

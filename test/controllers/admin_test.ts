@@ -1,24 +1,36 @@
 import { env } from 'cloudflare:workers'
 import { afterEach, expect, test } from 'vitest'
+import { createStore } from '../support/store_helper.js'
 
 afterEach(() => {
   delete env.ADMIN_OPEN
 })
 
 test('admin returns 404 by default when ADMIN_OPEN is unset or not true', async () => {
-  const store = await StoreFactory.create({ slug: 'quarrel' })
-  const order = await OrderFactory.create({ storeId: store.id })
-  const product = await ProductFactory.create({ storeId: store.id })
-  const category = await CategoryFactory.create({ storeId: store.id })
+  const store = await createStore({ slug: 'quarrel' })
+  const { orderId, productId, categoryId } = await runInObject(
+    Store,
+    store.id,
+    async () => {
+      const order = await OrderFactory.create()
+      const product = await ProductFactory.create()
+      const category = await CategoryFactory.create()
+      return {
+        orderId: order.id,
+        productId: product.id,
+        categoryId: category.id,
+      }
+    },
+  )
 
   const paths = [
     '/admin/quarrel',
-    `/admin/quarrel/orders/${order.id}`,
+    `/admin/quarrel/orders/${orderId}`,
     '/admin/quarrel/products',
     '/admin/quarrel/products/new',
-    `/admin/quarrel/products/${product.id}/edit`,
+    `/admin/quarrel/products/${productId}/edit`,
     '/admin/quarrel/categories',
-    `/admin/quarrel/categories/${category.id}/edit`,
+    `/admin/quarrel/categories/${categoryId}/edit`,
     '/admin/quarrel/settings',
   ]
 
@@ -32,33 +44,42 @@ test('admin returns 404 by default when ADMIN_OPEN is unset or not true', async 
     name: 'Blocked',
   })
   expect(closedPost.status).toBe(404)
-  expect(await Product.where({ name: 'Blocked' }).count()).toBe(0)
+  expect(
+    await runInObject(Store, store.id, () =>
+      Product.where({ name: 'Blocked' }).count(),
+    ),
+  ).toBe(0)
 })
 
 test('admin shows the no-sign-in notice and updates order status, returning stock on cancel', async () => {
   env.ADMIN_OPEN = 'true'
 
-  const store = await StoreFactory.create({ slug: 'quarrel', currency: 'EUR' })
-  const product = await ProductFactory.create({
-    storeId: store.id,
-    name: 'Ochre Lozenge',
-    stock: 3,
-  })
-  const order = await OrderFactory.create({
-    storeId: store.id,
-    orderNumber: 'QRL-2001',
-    status: 'new',
-    currency: 'EUR',
-    totalPrice: 9600,
-  })
-  await OrderItemFactory.create({
-    orderId: order.id,
-    productId: product.id,
-    productName: product.name,
-    unitPrice: 4800,
-    quantity: 2,
-    lineTotal: 9600,
-  })
+  const store = await createStore({ slug: 'quarrel', currency: 'EUR' })
+  const { productId, orderId } = await runInObject(
+    Store,
+    store.id,
+    async () => {
+      const product = await ProductFactory.create({
+        name: 'Ochre Lozenge',
+        stock: 3,
+      })
+      const order = await OrderFactory.create({
+        orderNumber: 'QRL-2001',
+        status: 'new',
+        currency: 'EUR',
+        totalPrice: 9600,
+      })
+      await OrderItemFactory.create({
+        orderId: order.id,
+        productId: product.id,
+        productName: product.name,
+        unitPrice: 4800,
+        quantity: 2,
+        lineTotal: 9600,
+      })
+      return { productId: product.id, orderId: order.id }
+    },
+  )
 
   const listResponse = await request.get('/admin/quarrel')
   const listPage = await listResponse.text()
@@ -66,53 +87,75 @@ test('admin shows the no-sign-in notice and updates order status, returning stoc
   expect(listPage).toContain('No sign-in is built yet')
   expect(listPage).toContain('QRL-2001')
 
-  const packResponse = await request.post(`/admin/quarrel/orders/${order.id}`, {
+  const packResponse = await request.post(`/admin/quarrel/orders/${orderId}`, {
     _method: 'PATCH',
     status: 'packed',
   })
-  assertRedirect(packResponse, `/admin/quarrel/orders/${order.id}`, 303)
-  expect((await order.reload()).status).toBe('packed')
-  expect((await product.reload()).stock).toBe(3)
+  assertRedirect(packResponse, `/admin/quarrel/orders/${orderId}`, 303)
+  expect(
+    await runInObject(Store, store.id, async () => ({
+      status: (await Order.find(orderId)).status,
+      stock: (await Product.find(productId)).stock,
+    })),
+  ).toEqual({ status: 'packed', stock: 3 })
 
   const cancelResponse = await request.post(
-    `/admin/quarrel/orders/${order.id}`,
+    `/admin/quarrel/orders/${orderId}`,
     { _method: 'PATCH', status: 'cancelled' },
   )
-  assertRedirect(cancelResponse, `/admin/quarrel/orders/${order.id}`, 303)
-  expect((await order.reload()).status).toBe('cancelled')
-  expect((await product.reload()).stock).toBe(5)
+  assertRedirect(cancelResponse, `/admin/quarrel/orders/${orderId}`, 303)
+  expect(
+    await runInObject(Store, store.id, async () => ({
+      status: (await Order.find(orderId)).status,
+      stock: (await Product.find(productId)).stock,
+    })),
+  ).toEqual({ status: 'cancelled', stock: 5 })
 
   // Cancelling again does not return stock a second time.
-  await request.post(`/admin/quarrel/orders/${order.id}`, {
+  await request.post(`/admin/quarrel/orders/${orderId}`, {
     _method: 'PATCH',
     status: 'cancelled',
   })
-  expect((await product.reload()).stock).toBe(5)
+  expect(
+    await runInObject(
+      Store,
+      store.id,
+      async () => (await Product.find(productId)).stock,
+    ),
+  ).toBe(5)
 
   // Reopening a cancelled order is rejected.
-  const reopen = await request.post(`/admin/quarrel/orders/${order.id}`, {
+  const reopen = await request.post(`/admin/quarrel/orders/${orderId}`, {
     _method: 'PATCH',
     status: 'packed',
   })
   expect(reopen.status).toBe(422)
   expect(await reopen.text()).toContain('Cancelled orders cannot be reopened')
-  expect((await order.reload()).status).toBe('cancelled')
+  expect(
+    await runInObject(
+      Store,
+      store.id,
+      async () => (await Order.find(orderId)).status,
+    ),
+  ).toBe('cancelled')
 })
 
 test('admin creates, previews, edits, validates and archives products', async () => {
   env.ADMIN_OPEN = 'true'
 
-  const store = await StoreFactory.create({ slug: 'quarrel' })
-  const category = await CategoryFactory.create({
-    storeId: store.id,
-    name: 'Floor tiles',
-    slug: 'floor-tiles',
+  const store = await createStore({ slug: 'quarrel' })
+  const categoryId = await runInObject(Store, store.id, async () => {
+    const category = await CategoryFactory.create({
+      name: 'Floor tiles',
+      slug: 'floor-tiles',
+    })
+    return category.id
   })
 
   const createResponse = await request.post('/admin/quarrel/products', {
     name: 'Terracotta Star',
     slug: 'terracotta-star',
-    categoryId: String(category.id),
+    categoryId: String(categoryId),
     description: 'Glazed star tile.',
     price: '5500',
     stock: '12',
@@ -126,19 +169,23 @@ test('admin creates, previews, edits, validates and archives products', async ()
     patternRotation: '15',
   })
 
-  const created = await Product.where({ slug: 'terracotta-star' }).first()
-  expect(created).not.toBeNull()
+  const createdId = await runInObject(
+    Store,
+    store.id,
+    async () => (await Product.where({ slug: 'terracotta-star' }).first())?.id,
+  )
+  expect(createdId).toBeTruthy()
   assertRedirect(
     createResponse,
-    `/admin/quarrel/products/${created!.id}/edit`,
+    `/admin/quarrel/products/${createdId}/edit`,
     303,
   )
 
   const editPage = await (
-    await request.get(`/admin/quarrel/products/${created!.id}/edit`)
+    await request.get(`/admin/quarrel/products/${createdId}/edit`)
   ).text()
   expect(editPage).toContain('Saved pattern preview')
-  expect(editPage).toContain(`pat_preview-${created!.id}`)
+  expect(editPage).toContain(`pat_preview-${createdId}`)
 
   // Invalid product submission returns 422 with field errors.
   const invalidResponse = await request.post('/admin/quarrel/products', {
@@ -182,10 +229,16 @@ test('admin creates, previews, edits, validates and archives products', async ()
 
   // Archive hides the product from the storefront.
   const archiveResponse = await request.post(
-    `/admin/quarrel/products/${created!.id}/archive`,
+    `/admin/quarrel/products/${createdId}/archive`,
   )
   assertRedirect(archiveResponse, '/admin/quarrel/products', 303)
-  expect((await created!.reload()).status).toBe('archived')
+  expect(
+    await runInObject(
+      Store,
+      store.id,
+      async () => (await Product.find(createdId!)).status,
+    ),
+  ).toBe('archived')
 
   const storefrontProduct = await request.get(
     '/stores/quarrel/products/terracotta-star',
@@ -193,14 +246,15 @@ test('admin creates, previews, edits, validates and archives products', async ()
   expect(storefrontProduct.status).toBe(404)
 })
 
-test('admin manages categories and store settings', async () => {
+test('admin manages categories, renames the store while keeping carts and rejects taken slugs', async () => {
   env.ADMIN_OPEN = 'true'
 
-  const store = await StoreFactory.create({
+  const store = await createStore({
     name: 'Quarrel',
     slug: 'quarrel',
     accentColor: '#1d4e4f',
   })
+  await createStore({ name: 'Selvedge', slug: 'selvedge' })
 
   const createCategory = await request.post('/admin/quarrel/categories', {
     name: 'Courtyard',
@@ -208,19 +262,50 @@ test('admin manages categories and store settings', async () => {
   })
   assertRedirect(createCategory, '/admin/quarrel/categories', 303)
 
-  const category = (await Category.where({ slug: 'courtyard' }).first())!
-  const product = await ProductFactory.create({
-    storeId: store.id,
-    categoryId: category.id,
-  })
+  const { categoryId, productId } = await runInObject(
+    Store,
+    store.id,
+    async () => {
+      const category = (await Category.where({ slug: 'courtyard' }).first())!
+      const product = await ProductFactory.create({
+        categoryId: category.id,
+        name: 'Ochre Lozenge',
+      })
+      return { categoryId: category.id, productId: product.id }
+    },
+  )
 
   // Deleting a category unlinks its products rather than failing or deleting products.
   const deleteCategory = await request.post(
-    `/admin/quarrel/categories/${category.id}`,
+    `/admin/quarrel/categories/${categoryId}`,
     { _method: 'DELETE' },
   )
   assertRedirect(deleteCategory, '/admin/quarrel/categories', 303)
-  expect((await product.reload()).categoryId).toBeNull()
+  expect(
+    await runInObject(
+      Store,
+      store.id,
+      async () => (await Product.find(productId)).categoryId,
+    ),
+  ).toBeNull()
+
+  // Put an item in the visitor's cart before renaming the store.
+  const addToCart = await request.post('/stores/quarrel/cart/items', {
+    productId,
+    quantity: 2,
+  })
+  const cartCookie = addToCart.headers.get('set-cookie')!.split(';', 1)[0]!
+
+  // Renaming to a slug used by another store shows Already taken on the slug field.
+  const takenSlug = await request.post('/admin/quarrel/settings', {
+    _method: 'PATCH',
+    name: 'Quarrel Studio',
+    slug: 'selvedge',
+    tagline: 'Updated ceramic tiles.',
+    currency: 'GBP',
+    accentColor: '#f5d547',
+  })
+  await assertInvalid(takenSlug, 'slug', 'Already taken')
 
   // Store settings update slug and accent colour with AA contrast text.
   const updateSettings = await request.post('/admin/quarrel/settings', {
@@ -233,8 +318,25 @@ test('admin manages categories and store settings', async () => {
   })
   assertRedirect(updateSettings, '/admin/quarrel-studio/settings', 303)
 
+  // Old address is gone; new address serves the store and keeps the visitor's cart.
+  expect((await request.get('/stores/quarrel')).status).toBe(404)
+
   const storefront = await (await request.get('/stores/quarrel-studio')).text()
   expect(storefront).toContain('Quarrel Studio')
   expect(storefront).toContain('--accent:#f5d547')
   expect(storefront).toContain('--accent-ink:#000000')
+
+  const renamedCart = await request.get(
+    '/stores/quarrel-studio/cart',
+    undefined,
+    { headers: { cookie: cartCookie } },
+  )
+  expect(renamedCart.status).toBe(200)
+  expect(await renamedCart.text()).toContain('Ochre Lozenge')
+
+  // The listing job updates the home page listing to the new slug.
+  await runJobs()
+  const homePage = await (await request.get('/')).text()
+  expect(homePage).toContain('href="/stores/quarrel-studio"')
+  expect(homePage).not.toContain('href="/stores/quarrel"')
 })

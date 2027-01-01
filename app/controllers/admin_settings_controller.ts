@@ -1,26 +1,37 @@
 export class AdminSettingsController extends AdminController {
   async edit() {
-    const store = await Store.findBySlug(this.params.store)
+    const store = await StoreProfile.forSlug(this.params.store)
 
     return this.render(AdminSettingsEdit, {
       store,
-      form: this.form(store),
+      form: this.form(new StoreSettingsForm(store)),
     })
   }
 
   async update() {
-    const store = await Store.findBySlug(this.params.store)
-    const input = await this.params.permit(
-      store,
-      'name',
-      'slug',
-      'tagline',
-      'currency',
-      'accentColor',
-    )
+    const profile = await StoreProfile.current()
+    const currentSlug = this.params.store
+    const input = await this.params.parse(StoreSettingsForm)
 
-    await store.update(input)
+    if (input.slug !== currentSlug) {
+      const handle = await Store.find(profile.objectId)
+      try {
+        await handle.rename({ slug: input.slug })
+      } catch (error) {
+        if (error instanceof RecordInvalid && error.errors.slug) {
+          throw new InvalidInput({ slug: ['Already taken'] })
+        }
+        throw error
+      }
+    }
 
-    return this.redirect(pathTo(AdminSettingsController, 'edit', store.slug))
+    await profile.update({
+      name: input.name,
+      tagline: input.tagline,
+      currency: input.currency,
+      accentColor: input.accentColor,
+    })
+
+    return this.redirect(pathTo(AdminSettingsController, 'edit', input.slug))
   }
 }

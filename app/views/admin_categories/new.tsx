@@ -1,8 +1,10 @@
+import { type StoreView } from '../../models/store_profile.js'
+
 export function AdminCategoriesNew({
   store,
   form,
 }: {
-  store: Store
+  store: StoreView
   form: Form<Category>
 }) {
   return (
