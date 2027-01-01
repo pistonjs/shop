@@ -171,7 +171,13 @@ importers:
         version: file:.piston-local/pistonjs-core-0.0.0.tgz(hono@5.0.7)(zod@4.6.7)
       '@pistonjs/database':
         specifier: file:./.piston-local/pistonjs-database-0.0.0.tgz
-        version: file:.piston-local/pistonjs-database-0.0.0.tgz(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261217.1))(zod@4.6.7)
+        version: file:.piston-local/pistonjs-database-0.0.0.tgz(@pistonjs/core@file:.piston-local/pistonjs-core-0.0.0.tgz(hono@5.0.7)(zod@4.6.7))(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261217.1))(zod@4.6.7)
+      '@pistonjs/jobs':
+        specifier: file:./.piston-local/pistonjs-jobs-0.0.0.tgz
+        version: file:.piston-local/pistonjs-jobs-0.0.0.tgz(zod@4.6.7)
+      '@pistonjs/objects':
+        specifier: file:./.piston-local/pistonjs-objects-0.0.0.tgz
+        version: file:.piston-local/pistonjs-objects-0.0.0.tgz(@pistonjs/core@file:.piston-local/pistonjs-core-0.0.0.tgz(hono@5.0.7)(zod@4.6.7))(@pistonjs/database@file:.piston-local/pistonjs-database-0.0.0.tgz(@pistonjs/core@file:.piston-local/pistonjs-core-0.0.0.tgz(hono@5.0.7)(zod@4.6.7))(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261217.1))(zod@4.6.7))(hono@5.0.7)(zod@4.6.7)
       drizzle-orm:
         specifier: ^0.45.4
         version: 0.45.4(@cloudflare/workers-types@5.20261217.1)
@@ -187,7 +193,10 @@ importers:
         version: 10.0.1(eslint@10.17.0(supports-color@10.2.2))
       '@pistonjs/cli':
         specifier: file:./.piston-local/pistonjs-cli-0.0.0.tgz
-        version: file:.piston-local/pistonjs-cli-0.0.0.tgz(@oxc-project/types@0.164.0)(@pistonjs/core@file:.piston-local/pistonjs-core-0.0.0.tgz(hono@5.0.7)(zod@4.6.7))(@types/node@26.6.12)(rolldown@1.6.0)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.18))(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.18)))(workerd@1.20261217.1)
+        version: file:.piston-local/pistonjs-cli-0.0.0.tgz(@oxc-project/types@0.164.0)(@pistonjs/core@file:.piston-local/pistonjs-core-0.0.0.tgz(hono@5.0.7)(zod@4.6.7))(@types/node@26.6.12)(cf@1.4.0(@types/node@26.6.12))(rolldown@1.6.0)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.18))(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.18)))(workerd@1.20261217.1)
+      cf:
+        specifier: 1.4.0
+        version: 1.4.0(@types/node@26.6.12)
       eslint:
         specifier: ^10.17.0
         version: 10.17.0(supports-color@10.2.2)
@@ -988,28 +997,48 @@ packages:
     resolution: {integrity: sha512-1JjEcP70HexWwqyVcprAljkmeuPuX455ayiUrqnbXEt3NeN/N0+qxCkln3Gywccyd625TfmrqY3nwoLyKO6r6g==}
 
   '@pistonjs/cli@file:.piston-local/pistonjs-cli-0.0.0.tgz':
-    resolution: {integrity: sha512-XWvvNpf+mbCBFa/v5RcVn/tv6UzhvHfqwgOQMxh/zI7K3Fzc5uBR4lpK3MuxXB5ipao9V02HrTBIyuYyuuLduw==, tarball: file:.piston-local/pistonjs-cli-0.0.0.tgz}
+    resolution: {integrity: sha512-Ss5nOwHjZqWyQxUZnbY6pgLFeHjcWoIoZjmM0Us5gcHnd5p1+Y7XSSus0/10M16FDHeYdZHFawBYbI+TBTlpTg==, tarball: file:.piston-local/pistonjs-cli-0.0.0.tgz}
     version: 0.0.0
     engines: {node: '>=24'}
     hasBin: true
     peerDependencies:
       '@pistonjs/core': 0.0.0
+      cf: ^1.4.0
       vite: ^8.4.5
       vitest: ^5.1.2
 
   '@pistonjs/core@file:.piston-local/pistonjs-core-0.0.0.tgz':
-    resolution: {integrity: sha512-onEDgc7BxbD6//cnTXro4Ax/aOOlnQKVu785qMNC35iOOSw1F71JFwTakb2Hb1TZjYILwouAJkOkQ4c+uqvKQw==, tarball: file:.piston-local/pistonjs-core-0.0.0.tgz}
+    resolution: {integrity: sha512-JymbHvH7wkMXJDwfGjQkHMonB9DDXaKYNd4GpVczW6t7aIJV0qlny3oN7VfqitDgaZxVd68TDYf74ZL0944GVw==, tarball: file:.piston-local/pistonjs-core-0.0.0.tgz}
     version: 0.0.0
     peerDependencies:
       hono: ^5.0.5
       zod: ^4.6.7
 
   '@pistonjs/database@file:.piston-local/pistonjs-database-0.0.0.tgz':
-    resolution: {integrity: sha512-bq8SZv8oQriTcSF3NbD6PGn0RzFjvtHu3O3JLzEsdRrp7GBKn3EW8Ab7UKPphcb8lGtNgr/nrcEdTkYU3tXRIw==, tarball: file:.piston-local/pistonjs-database-0.0.0.tgz}
+    resolution: {integrity: sha512-LV0ps0DjooJXl/Ks1yW7TqENkWRFrLwmiVtPgRRJtrUOe/Q9LsdInf+HajRQyj4FmrOOwbLF/pLemWNDR4OV0w==, tarball: file:.piston-local/pistonjs-database-0.0.0.tgz}
     version: 0.0.0
     peerDependencies:
+      '@pistonjs/core': 0.0.0
       drizzle-orm: ^0.45.4
       zod: ^4.6.7
+
+  '@pistonjs/jobs@file:.piston-local/pistonjs-jobs-0.0.0.tgz':
+    resolution: {integrity: sha512-i+4gVZqJYtLBCRD+qGLNjkH0JKQdFyezOO1fApnUSVVAlRZQo8HAYHI5xGoeFLWp6pG/4KN3m1rBzXjFj3+Hgg==, tarball: file:.piston-local/pistonjs-jobs-0.0.0.tgz}
+    version: 0.0.0
+    peerDependencies:
+      zod: ^4.6.7
+
+  '@pistonjs/objects@file:.piston-local/pistonjs-objects-0.0.0.tgz':
+    resolution: {integrity: sha512-si+fxa1tMFnNzr85uyYWfsn72CyVWKVa6Ry+bPRJZ882T4wY3vSu5hhhvaaGArqQF4pf15W9u9B2brfzjnNR6A==, tarball: file:.piston-local/pistonjs-objects-0.0.0.tgz}
+    version: 0.0.0
+    peerDependencies:
+      '@pistonjs/core': 0.0.0
+      '@pistonjs/database': 0.0.0
+      hono: ^5.0.5
+      zod: ^4.6.7
+    peerDependenciesMeta:
+      '@pistonjs/database':
+        optional: true
 
   '@poppinss/colors@4.1.6':
     resolution: {integrity: sha512-H9xkIdFswbS8n1d6vmRd8+c10t2Qe+rZITbbDHHkQixH5+2x1FDGmi/0K+WgWiqQFKPSlIYB7jlH6Kpfn6Fleg==}
@@ -1267,6 +1296,11 @@ packages:
 
   cacheable@2.6.0:
     resolution: {integrity: sha512-VluBvpFvZJHlgdtHed9KbiYojHJowXnGMeA2ynHZ5YtFHNx5upeqnwuw3U0C3IWRbjjolaRxC+l18zr96ei3KA==}
+
+  cf@1.4.0:
+    resolution: {integrity: sha512-GTnhtXyZ8DxHu0Gm7Y1sR+Aqu40M8v1ywq1S6VYVAwMq4lx2+Sjqa7r/y89W63IOspZ25RwDqnE0j2/rv0Shxg==}
+    engines: {node: '>=22.19.0'}
+    hasBin: true
 
   chai@6.3.0:
     resolution: {integrity: sha512-XWAtwJ6OHO+tj0EKCs0Y2UamnyOxseZWltU4x2U2wh8g4AigdjwvtUjvLP2tqkA/avxHEtzxNaqGq/YGNwckKg==}
@@ -2497,18 +2531,21 @@ snapshots:
 
   '@oxc-project/types@0.164.0': {}
 
-  '@pistonjs/cli@file:.piston-local/pistonjs-cli-0.0.0.tgz(@oxc-project/types@0.164.0)(@pistonjs/core@file:.piston-local/pistonjs-core-0.0.0.tgz(hono@5.0.7)(zod@4.6.7))(@types/node@26.6.12)(rolldown@1.6.0)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.18))(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.18)))(workerd@1.20261217.1)':
+  '@pistonjs/cli@file:.piston-local/pistonjs-cli-0.0.0.tgz(@oxc-project/types@0.164.0)(@pistonjs/core@file:.piston-local/pistonjs-core-0.0.0.tgz(hono@5.0.7)(zod@4.6.7))(@types/node@26.6.12)(cf@1.4.0(@types/node@26.6.12))(rolldown@1.6.0)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.18))(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.18)))(workerd@1.20261217.1)':
     dependencies:
+      '@cloudflare/config': 1.3.1
       '@cloudflare/vite-plugin': 2.2.3(@types/node@26.6.12)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.18))(workerd@1.20261217.1)
       '@cloudflare/vitest-plugin': 1.13.2(@types/node@26.6.12)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.18)))
       '@cloudflare/workers-types': 5.20261217.1
       '@pistonjs/core': file:.piston-local/pistonjs-core-0.0.0.tgz(hono@5.0.7)(zod@4.6.7)
+      cf: 1.4.0(@types/node@26.6.12)
       drizzle-kit: 0.31.11
       magic-string: 1.5.3
       miniflare: 5.20261217.1(@types/node@26.6.12)
       oxc-walker: 1.1.1(@oxc-project/types@0.164.0)(rolldown@1.6.0)
       vite: 8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.18)
       vitest: 5.1.2(@types/node@26.6.12)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.18))
+      zod: 4.6.7
     transitivePeerDependencies:
       - '@oxc-project/types'
       - '@types/node'
@@ -2524,10 +2561,23 @@ snapshots:
       hono: 5.0.7
       zod: 4.6.7
 
-  '@pistonjs/database@file:.piston-local/pistonjs-database-0.0.0.tgz(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261217.1))(zod@4.6.7)':
+  '@pistonjs/database@file:.piston-local/pistonjs-database-0.0.0.tgz(@pistonjs/core@file:.piston-local/pistonjs-core-0.0.0.tgz(hono@5.0.7)(zod@4.6.7))(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261217.1))(zod@4.6.7)':
     dependencies:
+      '@pistonjs/core': file:.piston-local/pistonjs-core-0.0.0.tgz(hono@5.0.7)(zod@4.6.7)
       drizzle-orm: 0.45.4(@cloudflare/workers-types@5.20261217.1)
       zod: 4.6.7
+
+  '@pistonjs/jobs@file:.piston-local/pistonjs-jobs-0.0.0.tgz(zod@4.6.7)':
+    dependencies:
+      zod: 4.6.7
+
+  '@pistonjs/objects@file:.piston-local/pistonjs-objects-0.0.0.tgz(@pistonjs/core@file:.piston-local/pistonjs-core-0.0.0.tgz(hono@5.0.7)(zod@4.6.7))(@pistonjs/database@file:.piston-local/pistonjs-database-0.0.0.tgz(@pistonjs/core@file:.piston-local/pistonjs-core-0.0.0.tgz(hono@5.0.7)(zod@4.6.7))(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261217.1))(zod@4.6.7))(hono@5.0.7)(zod@4.6.7)':
+    dependencies:
+      '@pistonjs/core': file:.piston-local/pistonjs-core-0.0.0.tgz(hono@5.0.7)(zod@4.6.7)
+      hono: 5.0.7
+      zod: 4.6.7
+    optionalDependencies:
+      '@pistonjs/database': file:.piston-local/pistonjs-database-0.0.0.tgz(@pistonjs/core@file:.piston-local/pistonjs-core-0.0.0.tgz(hono@5.0.7)(zod@4.6.7))(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261217.1))(zod@4.6.7)
 
   '@poppinss/colors@4.1.6':
     dependencies:
@@ -2754,6 +2804,18 @@ snapshots:
       hookified: 3.3.1
       keyv: 5.6.0
       qified: 0.13.4
+
+  cf@1.4.0(@types/node@26.6.12):
+    dependencies:
+      '@cloudflare/build-output-utils': 1.0.5
+      '@cloudflare/config': 1.3.1
+      '@cloudflare/runtime-types': 1.0.8(@types/node@26.6.12)
+      miniflare: 5.20261217.1(@types/node@26.6.12)
+    transitivePeerDependencies:
+      - '@types/node'
+      - bufferutil
+      - kerberos
+      - utf-8-validate
 
   chai@6.3.0: {}
 
