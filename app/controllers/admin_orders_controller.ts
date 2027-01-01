@@ -1,7 +1,7 @@
 import * as z from 'zod'
 import { orderStatusSchema } from '../../lib/validation.js'
 
-export class AdminOrdersController extends AdminController {
+export class AdminOrdersController extends ApplicationController {
   async index() {
     const orders = await Order.order('createdAt', 'desc')
       .order('id', 'desc')

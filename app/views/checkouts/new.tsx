@@ -12,11 +12,10 @@ export function CheckoutsNew({
   cart: LoadedCart
   form: Form<CheckoutForm>
 }) {
-  const baseErrors = [
-    ...form.errors('base'),
-    ...form.errors('totalPrice'),
-    ...form.errors('currency'),
-  ]
+  const baseErrors = [...form.errors('base')]
+  if (form.errors('totalPrice').length || form.errors('currency').length) {
+    baseErrors.push('Reload the page and try again.')
+  }
   const storePath = pathTo(StoresController, 'show', slug)
 
   return (

@@ -8,7 +8,6 @@ export class CartItemsController extends ApplicationController {
     const slug = this.params.slug
     const cartToken = readCartToken(this.c, Store.current().id)
     const { productId } = await this.params.parse(addItemSchema)
-    const product = await Product.active().include('category').find(productId)
 
     try {
       const { quantity } = await this.params.parse(CartQuantityForm)
@@ -19,6 +18,7 @@ export class CartItemsController extends ApplicationController {
     } catch (error) {
       if (!(error instanceof InvalidInput) || !this.wantsHtml) throw error
 
+      const product = await Product.active().include('category').find(productId)
       const cart = await Cart.loadOpen(cartToken)
 
       return this.render(
@@ -38,22 +38,12 @@ export class CartItemsController extends ApplicationController {
   }
 
   async update() {
-    const slug = this.params.slug
+    const { slug, id } = this.params
     const cartToken = readCartToken(this.c, Store.current().id)
-    const cart = await Cart.findOpenByToken(cartToken)
-
-    if (!cart) {
-      throw new RecordNotFound('CartItem', this.params.id)
-    }
-
-    const item = await CartItem.where({ cartId: cart.id })
-      .include('product')
-      .find(this.params.id)
 
     try {
       const { quantity } = await this.params.parse(CartQuantityForm)
-      CartItem.checkQuantity(item.product, quantity)
-      await item.update({ quantity })
+      await Cart.updateItem(id, quantity, cartToken)
     } catch (error) {
       if (!(error instanceof InvalidInput) || !this.wantsHtml) throw error
 
@@ -64,7 +54,7 @@ export class CartItemsController extends ApplicationController {
           slug,
           cart: await Cart.loadOpen(cartToken),
           rejectedItem: {
-            id: item.id,
+            id: Number(id),
             form: this.form(CartQuantityForm, error),
           },
         },
@@ -76,16 +66,9 @@ export class CartItemsController extends ApplicationController {
   }
 
   async destroy() {
-    const slug = this.params.slug
+    const { slug, id } = this.params
     const cartToken = readCartToken(this.c, Store.current().id)
-    const cart = await Cart.findOpenByToken(cartToken)
-
-    if (!cart) {
-      throw new RecordNotFound('CartItem', this.params.id)
-    }
-
-    const item = await CartItem.where({ cartId: cart.id }).find(this.params.id)
-    await item.destroy()
+    await Cart.removeItem(id, cartToken)
 
     return this.redirect(pathTo(CartsController, 'show', slug))
   }

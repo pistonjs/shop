@@ -111,6 +111,7 @@ export class Order extends ApplicationModel.fields({
   }
 
   private static async nextOrderNumber(slug: string): Promise<string> {
+    // The slug prefix can change. Read the number after the three letters and hyphen.
     const last = await this.where(
       sql`
       ${Order.table.id} = (

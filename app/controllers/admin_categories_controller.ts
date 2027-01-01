@@ -1,4 +1,4 @@
-export class AdminCategoriesController extends AdminController {
+export class AdminCategoriesController extends ApplicationController {
   async index() {
     const categories = await Category.order('name', 'asc').include('products')
 

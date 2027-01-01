@@ -409,6 +409,9 @@ const STORES: readonly (StoreSeed & {
 ]
 
 for (const { slug, ...seed } of STORES) {
-  const store = await Store.create({ slug })
+  const store = await Store.findBy({ slug }).catch((error: unknown) => {
+    if (!(error instanceof RecordNotFound)) throw error
+    return Store.create({ slug })
+  })
   await store.seed(seed)
 }

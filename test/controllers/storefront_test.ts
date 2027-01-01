@@ -30,6 +30,26 @@ test('GET / lists stores with links and hides admin links when ADMIN_OPEN is uns
   expect(page).not.toContain('/admin/quarrel')
 })
 
+test('the home page names each store in its admin link', async () => {
+  const quarrel = await createStore({ name: 'Quarrel', slug: 'quarrel' })
+  const selvedge = await createStore({ name: 'Selvedge', slug: 'selvedge' })
+  for (const store of [quarrel, selvedge]) {
+    await runInObject(Store, store.id, () => PublishListingJob.later())
+  }
+  await runJobs()
+
+  env.ADMIN_OPEN = 'true'
+  try {
+    const response = await request.get('/')
+    expect(response.status).toBe(200)
+    const page = await response.text()
+    expect(page).toContain('href="/admin/quarrel">Manage Quarrel</a>')
+    expect(page).toContain('href="/admin/selvedge">Manage Selvedge</a>')
+  } finally {
+    delete env.ADMIN_OPEN
+  }
+})
+
 test('storefront shows active products, formats prices and filters by category link', async () => {
   const store = await createStore({
     name: 'Quarrel',

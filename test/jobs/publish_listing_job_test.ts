@@ -93,3 +93,32 @@ test('PublishListingJob upserts StoreListing with settings, count and three samp
     'lattice',
   ])
 })
+
+test('a store can publish under a reused slug before the previous owner publishes', async () => {
+  const first = await createStore({ slug: 'quarrel' })
+  const second = await createStore({ slug: 'selvedge' })
+
+  for (const store of [first, second]) {
+    await runInObject(Store, store.id, () => PublishListingJob.later())
+  }
+  await runJobs()
+
+  await (await Store.find(first.id)).rename({ slug: 'quarrel-studio' })
+  await (await Store.find(second.id)).rename({ slug: 'quarrel' })
+
+  await runInObject(Store, second.id, () => PublishListingJob.later())
+  await runJobs()
+  expect(await StoreListing.count()).toBe(1)
+  expect(await StoreListing.first()).toMatchObject({
+    objectId: second.id,
+    slug: 'quarrel',
+  })
+
+  await runInObject(Store, first.id, () => PublishListingJob.later())
+  await runJobs()
+  const listings = await StoreListing.order('slug')
+  expect(listings).toMatchObject([
+    { objectId: second.id, slug: 'quarrel' },
+    { objectId: first.id, slug: 'quarrel-studio' },
+  ])
+})

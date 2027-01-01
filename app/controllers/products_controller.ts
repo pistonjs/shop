@@ -21,7 +21,7 @@ export class ProductsController extends ApplicationController {
       slug,
       product,
       cartCount: cart.itemCount,
-      quantityForm: this.form(CartQuantityForm),
+      quantityForm: this.form(new CartQuantityForm({ quantity: 1 })),
     })
   }
 }

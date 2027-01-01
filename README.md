@@ -21,7 +21,7 @@ pnpm db:reset
 pnpm dev
 ```
 
-The seed script calls `Store.seed` once per store to import the sample catalog and historical orders and queue one listing update.
+The seed script calls each store's `seed` instance method to import its sample catalog and historical orders and publish its listing. Running the script again fills in missing stores or listings and leaves complete stores as they are.
 
 Open `/` for the list of stores, `/stores/quarrel` or `/stores/selvedge` for a storefront, and `/admin/quarrel` or `/admin/selvedge` for the local admin.
 

@@ -51,6 +51,74 @@ test('admin returns 404 by default when ADMIN_OPEN is unset or not true', async 
   ).toBe(0)
 })
 
+test('settings reject a taken address and keep submitted fields at the current address', async () => {
+  env.ADMIN_OPEN = 'true'
+  const store = await createStore({ slug: 'quarrel', name: 'Quarrel' })
+  const otherStore = await createStore({ slug: 'selvedge' })
+
+  const response = await request.patch('/admin/quarrel/settings', {
+    slug: otherStore.slug,
+    name: 'Quarrel Studio',
+    tagline: 'New tagline.',
+    currency: 'GBP',
+    accentColor: '#f5d547',
+  })
+
+  await assertInvalid(response, 'slug', 'Already taken')
+  const page = await response.text()
+  expect(page).toContain('value="Quarrel Studio"')
+  expect(page).toContain('value="selvedge"')
+  expect(page).toContain('value="New tagline."')
+  expect(page).toContain('value="GBP" selected')
+  expect(page).toContain('value="#f5d547"')
+  expect(page).toContain('href="/stores/quarrel"')
+  expect(page).toContain('href="/admin/quarrel/products"')
+  expect(page).toContain('action="/admin/quarrel/settings"')
+  expect(
+    await runInObject(Store, store.id, async () => {
+      return (await StoreProfile.current()).toJSON()
+    }),
+  ).toMatchObject({
+    name: store.name,
+    tagline: store.tagline,
+    currency: store.currency,
+    accentColor: store.accentColor,
+  })
+  expect((await Store.findBy({ slug: 'quarrel' })).id).toBe(store.id)
+  assertNotEnqueued(PublishListingJob)
+})
+
+test('a failed profile save keeps the store at its old address', async () => {
+  env.ADMIN_OPEN = 'true'
+  const store = await createStore({ slug: 'quarrel', name: 'Quarrel' })
+  await runInObject(Store, store.id, (object) => {
+    object.ctx.storage.sql.exec(`
+      CREATE TRIGGER reject_profile_update BEFORE UPDATE ON store_profiles
+      BEGIN
+        SELECT RAISE(ABORT, 'Test profile write failure');
+      END
+    `)
+  })
+
+  const response = await request.patch('/admin/quarrel/settings', {
+    slug: 'quarrel-studio',
+    name: 'Quarrel Studio',
+    tagline: store.tagline,
+    currency: store.currency,
+    accentColor: store.accentColor,
+  })
+
+  expect(response.status).toBe(500)
+  expect(
+    await runInObject(Store, store.id, async () => {
+      return (await StoreProfile.current()).name
+    }),
+  ).toBe('Quarrel')
+  expect((await request.get('/stores/quarrel')).status).toBe(200)
+  expect((await request.get('/stores/quarrel-studio')).status).toBe(404)
+  assertNotEnqueued(PublishListingJob)
+})
+
 test('admin shows the no-sign-in notice and updates order status, returning stock on cancel', async () => {
   env.ADMIN_OPEN = 'true'
 

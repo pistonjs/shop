@@ -1,4 +1,4 @@
-export class AdminSettingsController extends AdminController {
+export class AdminSettingsController extends ApplicationController {
   async edit() {
     const store = await StoreProfile.current()
     const { store: slug } = this.params
@@ -11,37 +11,21 @@ export class AdminSettingsController extends AdminController {
   }
 
   async update() {
-    const profile = await StoreProfile.current()
     const currentSlug = this.params.store
     const { slug, ...settings } = await this.params.parse(StoreSettingsForm)
 
-    if (slug !== currentSlug) {
-      const handle = await Store.find(Store.current().id)
-      try {
+    const store = Store.current()
+    await store.transaction(async () => {
+      const profile = await StoreProfile.current()
+      await profile.update(settings)
+
+      // Rename last because the D1 write survives an object rollback.
+      if (slug !== currentSlug) {
+        const handle = await Store.find(store.id)
         await handle.rename({ slug })
-      } catch (error) {
-        if (
-          !this.wantsHtml ||
-          !(error instanceof RecordInvalid) ||
-          !error.errors.slug
-        ) {
-          throw error
-        }
-
-        return this.render(
-          AdminSettingsEdit,
-          {
-            store: profile,
-            slug: currentSlug,
-            form: this.form(StoreSettingsForm),
-            slugError: error.errors.slug.join(' '),
-          },
-          { status: 422 },
-        )
       }
-    }
+    })
 
-    await profile.update(settings)
     await PublishListingJob.later()
 
     return this.redirect(pathTo(AdminSettingsController, 'edit', slug))

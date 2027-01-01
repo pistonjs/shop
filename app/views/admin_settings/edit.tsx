@@ -5,12 +5,10 @@ export function AdminSettingsEdit({
   store,
   slug,
   form,
-  slugError,
 }: {
   store: StoreProfile
   slug: string
   form: Form<StoreSettingsForm>
-  slugError?: string
 }) {
   const {
     '--accent': accent,
@@ -18,11 +16,6 @@ export function AdminSettingsEdit({
     '--accent-link': link,
   } = storeTheme(store.accentColor)
   const ratio = contrastRatio(accent, ink).toFixed(1)
-  const slugField = form.input('slug')
-  const slugMessage = form.error('slug')
-  const registryError = slugError
-    ? ({ 'aria-invalid': 'true', 'aria-describedby': slugMessage.id } as const)
-    : {}
 
   return (
     <AdminShell store={store} slug={slug} active="settings">
@@ -45,18 +38,11 @@ export function AdminSettingsEdit({
 
         <div class="field">
           <label {...form.label('slug')}>URL slug</label>
-          <input {...slugField} {...registryError} />
+          <input {...form.input('slug')} />
           <p class="field-hint">
             Changes the storefront address (/stores/slug) and admin address.
           </p>
-          <p
-            {...slugMessage}
-            hidden={!slugError && slugMessage.hidden}
-            class="field-error"
-            role="alert"
-          >
-            {slugError ?? slugMessage.children}
-          </p>
+          <p {...form.error('slug')} class="field-error" role="alert" />
         </div>
 
         <div class="field">

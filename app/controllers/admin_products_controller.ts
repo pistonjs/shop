@@ -21,7 +21,7 @@ const PERMITTED_FIELDS = [
   'patternRotation',
 ] as const
 
-export class AdminProductsController extends AdminController {
+export class AdminProductsController extends ApplicationController {
   async index() {
     const products = await Product.order('id', 'desc').include('category')
 
@@ -82,6 +82,7 @@ export class AdminProductsController extends AdminController {
           })
         }
 
+        // Apply the difference from the stock the admin saw so sales still count.
         stockConflict = !(await product.adjustStock(
           stock - stockBefore,
           changes,

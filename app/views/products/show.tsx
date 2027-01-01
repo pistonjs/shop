@@ -74,7 +74,6 @@ export function ProductsShow({
                   class="qty-input"
                   min={1}
                   max={Math.max(1, Math.min(MAX_CART_QUANTITY, product.stock))}
-                  value={quantityForm.value('quantity') ?? '1'}
                   required
                 />
                 <p

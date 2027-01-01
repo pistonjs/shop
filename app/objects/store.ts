@@ -35,6 +35,8 @@ export class Store extends ApplicationObject {
     ...profile
   }: StoreSeed): Promise<void> {
     await this.transaction(async () => {
+      if (await StoreProfile.first()) return
+
       const categoryIds = new Map<string, number>()
       for (const input of categories) {
         const category = await Category.create(input)
@@ -75,6 +77,8 @@ export class Store extends ApplicationObject {
       await StoreProfile.create(profile)
     })
 
-    await PublishListingJob.later()
+    // If seeding stopped after the object committed, the listing may still be missing.
+    const listing = await StoreListing.where({ objectId: this.id }).first()
+    if (!listing) await PublishListingJob.now()
   }
 }

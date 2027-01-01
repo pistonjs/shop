@@ -22,6 +22,7 @@ export default routes((r) => {
   })
 
   r.scope('/admin/:store', (r) => {
+    // Reject requests before the router looks up the store in D1.
     r.use((c, next) => {
       if (!isAdminOpen(c.env)) throw new RouteNotFound()
       return next()

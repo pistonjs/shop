@@ -83,7 +83,7 @@ export function StoresIndex({
                             listing.slug,
                           )}
                         >
-                          Manage store
+                          Manage {listing.name}
                         </a>
                       )}
                     </div>

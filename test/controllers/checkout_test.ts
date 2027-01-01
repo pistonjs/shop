@@ -158,6 +158,32 @@ test('invalid checkout returns 422 with field errors, keeps stock and creates no
   expect(await runInObject(Store, store.id, () => CartItem.count())).toBe(1)
 })
 
+test('checkout tells the visitor to reload when the hidden fields are missing', async () => {
+  const store = await createStore({ slug: 'quarrel' })
+  const productId = await runInObject(Store, store.id, async () => {
+    return (await ProductFactory.create()).id
+  })
+  const add = await request.post('/stores/quarrel/cart/items', {
+    productId,
+    quantity: 1,
+  })
+  const response = await request.post(
+    '/stores/quarrel/checkout',
+    {
+      customerName: 'Hannah Lind',
+      customerEmail: 'hannah@example.com',
+      shippingAddress: '14 Canal Street',
+    },
+    { headers: { cookie: extractCookiePair(add) } },
+  )
+
+  expect(response.status).toBe(422)
+  const page = await response.text()
+  expect(page).toContain('Reload the page and try again.')
+  expect(page).toContain('value="hannah@example.com"')
+  expect(await runInObject(Store, store.id, () => Order.count())).toBe(0)
+})
+
 test('two visitors buying the last piece simultaneously only lets one order succeed', async () => {
   const store = await createStore({ slug: 'quarrel' })
   const { productId, price } = await runInObject(Store, store.id, async () => {

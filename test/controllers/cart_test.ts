@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { createStore } from '../support/store_helper.js'
 
 function extractCookiePair(response: Response): string {
@@ -254,8 +254,15 @@ test('quantity errors appear at the field on the product and cart pages', async 
   const productId = await runInObject(
     Store,
     store.id,
-    async () => (await ProductFactory.create({ stock: 99 })).id,
+    async () =>
+      (await ProductFactory.create({ stock: 99, slug: 'lozenge' })).id,
   )
+  const page = await request.get('/stores/quarrel/products/lozenge')
+  expect(page.status).toBe(200)
+  expect(await page.text()).toMatch(
+    /<input\b[^>]*name="quantity"[^>]*value="1"/,
+  )
+
   const addPath = '/stores/quarrel/cart/items'
   const invalidQuantities = [
     { quantity: 0, message: 'Enter at least 1' },
@@ -267,6 +274,11 @@ test('quantity errors appear at the field on the product and cart pages', async 
     const response = await request.post(addPath, { productId, quantity })
     await assertInvalid(response, 'quantity', message)
     expect(response.headers.has('set-cookie')).toBe(false)
+    if (quantity === '') {
+      expect(await response.text()).toMatch(
+        /<input\b[^>]*name="quantity"[^>]*value=""/,
+      )
+    }
   }
 
   expect(await runInObject(Store, store.id, () => Cart.count())).toBe(0)
@@ -296,6 +308,37 @@ test('quantity errors appear at the field on the product and cart pages', async 
   ).toBe(1)
 })
 
+test('cart updates validate the quantity before looking up the item', async () => {
+  await createStore({ slug: 'quarrel' })
+
+  const response = await request.json.patch('/stores/quarrel/cart/items/1', {
+    quantity: 0,
+  })
+
+  await assertInvalid(response, 'quantity', 'Enter at least 1')
+})
+
+test('two concurrent removals can only remove a cart item once', async () => {
+  const store = await createStore({ slug: 'quarrel' })
+  const { itemId, cartToken } = await runInObject(Store, store.id, async () => {
+    const cart = await CartFactory.create()
+    const product = await ProductFactory.create()
+    const item = await CartItemFactory.create({
+      cartId: cart.id,
+      productId: product.id,
+    })
+    return { itemId: item.id, cartToken: cart.token }
+  })
+  const remove = () =>
+    request.delete(`/stores/quarrel/cart/items/${itemId}`, undefined, {
+      headers: { cookie: `piston_cart_${store.id}=${cartToken}` },
+    })
+
+  const responses = await Promise.all([remove(), remove()])
+  expect(responses.map(({ status }) => status).sort()).toEqual([303, 404])
+  expect(await runInObject(Store, store.id, () => CartItem.count())).toBe(0)
+})
+
 test('an over-stock first add creates no cart or cookie', async () => {
   const store = await createStore({ slug: 'quarrel' })
   const productId = await runInObject(
@@ -313,6 +356,34 @@ test('an over-stock first add creates no cart or cookie', async () => {
   expect(response.headers.has('set-cookie')).toBe(false)
   expect(await runInObject(Store, store.id, () => Cart.count())).toBe(0)
   expect(await runInObject(Store, store.id, () => CartItem.count())).toBe(0)
+})
+
+test('a rejected add renders the stock checked by the cart', async () => {
+  const store = await createStore({ slug: 'quarrel' })
+  const productId = await runInObject(Store, store.id, async () => {
+    const product = await ProductFactory.create({ stock: 5 })
+    const add = Cart.add.bind(Cart)
+    vi.spyOn(Cart, 'add').mockImplementationOnce(async (...args) => {
+      // Another sale lands before the cart checks stock.
+      await (await Product.find(product.id)).update({ stock: 1 })
+      return add(...args)
+    })
+    return product.id
+  })
+
+  try {
+    const response = await request.post('/stores/quarrel/cart/items', {
+      productId,
+      quantity: 2,
+    })
+
+    await assertInvalid(response, 'quantity', 'Only 1 in stock')
+    const page = await response.text()
+    expect(page).toMatch(/<input\b[^>]*name="quantity"[^>]*max="1"/)
+    expect(page).toContain('<dd>1 in stock</dd>')
+  } finally {
+    await runInObject(Store, store.id, () => vi.restoreAllMocks())
+  }
 })
 
 test('the cart shows when an archived product is no longer available', async () => {

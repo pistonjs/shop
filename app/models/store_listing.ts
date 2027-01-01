@@ -1,3 +1,4 @@
+import { and, eq, ne } from 'drizzle-orm'
 import * as z from 'zod'
 import { patternMotifSchema } from '../../lib/patterns.js'
 import {
@@ -22,6 +23,7 @@ export type SamplePattern = z.infer<typeof samplePatternSchema>
 
 const samplePatternsSchema = z.array(samplePatternSchema).max(3)
 
+// D1 lets the home page list every store without opening their objects.
 export class StoreListing extends ApplicationModel.fields({
   objectId: string().required().unique(),
   slug: string().required().unique().max(60).check(slugSchema),
@@ -60,9 +62,20 @@ export class StoreListing extends ApplicationModel.fields({
       updatedAt: new Date(),
     }
 
-    await db()
-      .insert(this.table)
-      .values({ ...fields, objectId, createdAt: fields.updatedAt })
-      .onConflictDoUpdate({ target: this.table.objectId, set: fields })
+    const database = db()
+    await database.batch([
+      database
+        .delete(this.table)
+        .where(
+          and(
+            eq(this.table.slug, listing.slug),
+            ne(this.table.objectId, objectId),
+          ),
+        ),
+      database
+        .insert(this.table)
+        .values({ ...fields, objectId, createdAt: fields.updatedAt })
+        .onConflictDoUpdate({ target: this.table.objectId, set: fields }),
+    ])
   }
 }
