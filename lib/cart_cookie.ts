@@ -1,7 +1,8 @@
 import { type Context } from 'hono'
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 
-const THIRTY_DAYS = 60 * 60 * 24 * 30
+/** Thirty days, in seconds. */
+export const cartLifetime = 60 * 60 * 24 * 30
 
 function cartCookieName(storeId: string): string {
   return `piston_cart_${storeId}`
@@ -23,7 +24,7 @@ export function writeCartToken(
     sameSite: 'Lax',
     path: '/',
     secure,
-    maxAge: THIRTY_DAYS,
+    maxAge: cartLifetime,
   })
 }
 

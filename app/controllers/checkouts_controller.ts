@@ -1,6 +1,10 @@
 import { clearCartToken, readCartToken } from '../../lib/cart_cookie.js'
 
 export class CheckoutsController extends StorefrontController {
+  static before: Before<CheckoutsController> = [
+    [StorefrontController.limitShopping, { only: ['create'] }],
+  ]
+
   async new() {
     const store = await StoreProfile.current()
     const cart = await Cart.loadOpen(readCartToken(this.c, Store.current().id))

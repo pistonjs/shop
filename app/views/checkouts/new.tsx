@@ -25,7 +25,8 @@ export function CheckoutsNew({
       <h1>Checkout</h1>
 
       <div class="notice" role="note">
-        This is a demo shop. No payment is taken and nothing ships.
+        This is a public demo shop. No payment is taken and nothing ships. Do
+        not enter real personal details.
       </div>
 
       {baseErrors.length > 0 && (

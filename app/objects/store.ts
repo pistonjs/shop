@@ -83,14 +83,27 @@ export class Store extends ApplicationObject {
     })
   }
 
-  async seed({
-    categories,
-    products,
-    orders,
-    ...profile
-  }: StoreSeed): Promise<void> {
+  async seed(
+    { categories, products, orders, ...profile }: StoreSeed,
+    { reset = false }: { reset?: boolean } = {},
+  ): Promise<void> {
     await this.transaction(async () => {
-      if (await StoreProfile.first()) return
+      if (reset) {
+        // Delete child tables before parents to satisfy SQLite foreign keys.
+        for (const table of [
+          'order_items',
+          'orders',
+          'cart_items',
+          'carts',
+          'products',
+          'categories',
+          'store_profiles',
+        ]) {
+          this.ctx.storage.sql.exec(`DELETE FROM ${table}`)
+        }
+      } else if (await StoreProfile.first()) {
+        return
+      }
 
       const categoryIds = new Map<string, number>()
       for (const input of categories) {
@@ -132,8 +145,9 @@ export class Store extends ApplicationObject {
       await StoreProfile.create(profile)
     })
 
-    // If seeding stopped after the object committed, the listing may still be missing.
-    const listing = await StoreListing.where({ objectId: this.id }).first()
-    if (!listing) await PublishListingJob.now()
+    // Refresh the D1 summary after a reset or if a previous seed stopped early.
+    if (reset || !(await StoreListing.where({ objectId: this.id }).first())) {
+      await PublishListingJob.now()
+    }
   }
 }

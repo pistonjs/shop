@@ -1,4 +1,5 @@
 import { expect, test, vi } from 'vitest'
+import { requestUntilLimited } from '../support/rate_limit.js'
 import { createStore } from '../support/store_helper.js'
 
 function extractCookiePair(response: Response): string {
@@ -430,4 +431,41 @@ test('the cart shows when an archived product is no longer available', async () 
       async () => (await CartItem.find(itemId)).quantity,
     ),
   ).toBe(1)
+})
+
+test('adding to the cart is rate limited to 30 attempts per minute with a readable page', async () => {
+  const store = await createStore({ slug: 'quarrel' })
+  const productId = await runInObject(
+    Store,
+    store.id,
+    async () => (await ProductFactory.create({ stock: 99 })).id,
+  )
+  const headers = { 'cf-connecting-ip': '198.51.100.10' }
+
+  const limited = await requestUntilLimited(30, () =>
+    request.post(
+      '/stores/quarrel/cart/items',
+      { productId, quantity: 1 },
+      { headers },
+    ),
+  )
+  expect(limited.headers.get('content-type')).toContain('text/html')
+  const page = await limited.text()
+  expect(page).toContain('Too many attempts. Try again in a minute.')
+  expect(page).toContain('Status 429')
+
+  // Another network and sign-in have separate counters.
+  const otherVisitor = await request.post(
+    '/stores/quarrel/cart/items',
+    { productId, quantity: 1 },
+    { headers: { 'cf-connecting-ip': '198.51.100.11' } },
+  )
+  assertRedirect(otherVisitor, '/stores/quarrel/cart', 303)
+
+  const signInAttempt = await request.post(
+    '/sign-in',
+    { email: 'unknown@example.com', password: 'wrong' },
+    { headers },
+  )
+  expect(signInAttempt.status).toBe(422)
 })

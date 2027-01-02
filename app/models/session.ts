@@ -1,6 +1,7 @@
-import { eq } from 'drizzle-orm'
+import { eq, lt } from 'drizzle-orm'
 
 const cookieName = 'session'
+const SESSION_LIFETIME_MS = 30 * 24 * 60 * 60 * 1000
 
 export class Session extends ApplicationModel.fields({
   user: belongsTo(() => User).required(),
@@ -8,7 +9,12 @@ export class Session extends ApplicationModel.fields({
 }) {
   static async start(user: User, cookies: Cookies): Promise<void> {
     // Signing in again replaces the session of this browser.
-    await (await Session.current(cookies))?.destroy()
+    const existingToken = await cookies.signed.get(cookieName)
+    if (existingToken !== undefined) {
+      await db()
+        .delete(Session.table)
+        .where(eq(Session.table.token, existingToken))
+    }
 
     // A restored database can reuse IDs. The cookie identifies a random token.
     const session = await Session.create({
@@ -23,10 +29,18 @@ export class Session extends ApplicationModel.fields({
 
   static async current(cookies: Cookies): Promise<Session | null> {
     const token = await cookies.signed.get(cookieName)
+    if (token === undefined) return null
 
-    return token === undefined
-      ? null
-      : await Session.where({ token }).include('user').first()
+    const cutoff = new Date(Date.now() - SESSION_LIFETIME_MS)
+    return Session.where({ token, createdAt: { gte: cutoff } })
+      .include('user')
+      .first()
+  }
+
+  /** Deletes sessions older than the 30-day cookie lifetime. */
+  static async deleteExpired(): Promise<void> {
+    const cutoff = new Date(Date.now() - SESSION_LIFETIME_MS)
+    await db().delete(Session.table).where(lt(Session.table.createdAt, cutoff))
   }
 
   /** Signs the user out in every browser. */

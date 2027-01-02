@@ -68,7 +68,7 @@ test('a signed-in person can create a store and open its empty storefront', asyn
 })
 
 test('a taken address leaves the original store and owner intact', async () => {
-  const store = await createStore({ slug: 'quarrel' })
+  const store = await createStore({ slug: 'cobalt-tiles' })
   const initialOwner = await UserFactory.create()
   await MembershipFactory.create({
     objectId: store.id,
@@ -80,7 +80,7 @@ test('a taken address leaves the original store and owner intact', async () => {
 
   const response = await browser.post('/account/stores', {
     name: 'New shop',
-    slug: 'quarrel',
+    slug: 'cobalt-tiles',
   })
   await assertInvalid(response, 'slug', 'Already taken')
   const page = await response.text()
@@ -88,10 +88,31 @@ test('a taken address leaves the original store and owner intact', async () => {
   expect(page).toMatch(
     /aria-describedby="[^"]*store-address-hint[^"]*error[^"]*"/,
   )
-  expect((await Store.findBy({ slug: 'quarrel' })).id).toBe(store.id)
+  expect((await Store.findBy({ slug: 'cobalt-tiles' })).id).toBe(store.id)
   expect(await Membership.where({ userId: newOwner.id }).count()).toBe(0)
   expect(await RegisteredObject.count()).toBe(1)
 })
+
+test.each(['quarrel', 'selvedge'])(
+  'visitors cannot create a store with the reserved sample address %s',
+  async (slug) => {
+    const user = await UserFactory.create()
+    const browser = await signIn(user)
+
+    const response = await browser.post('/account/stores', {
+      name: 'My shop',
+      slug,
+    })
+
+    await assertInvalid(
+      response,
+      'slug',
+      'This address is reserved for a sample store.',
+    )
+    expect(await RegisteredObject.count()).toBe(0)
+    expect(await Membership.count()).toBe(0)
+  },
+)
 
 test('concurrent requests enforce the three-store ownership limit in D1', async () => {
   const user = await UserFactory.create()

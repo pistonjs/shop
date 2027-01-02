@@ -4,6 +4,10 @@ import { readCartToken, writeCartToken } from '../../lib/cart_cookie.js'
 const addItemSchema = z.object({ productId: z.int().min(1) })
 
 export class CartItemsController extends StorefrontController {
+  static before: Before<CartItemsController> = [
+    [StorefrontController.limitShopping, { only: ['create'] }],
+  ]
+
   async create() {
     const slug = this.params.slug
     const cartToken = readCartToken(this.c, Store.current().id)

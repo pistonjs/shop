@@ -130,31 +130,29 @@ test('staff can open operational pages and cannot use owner actions', async () =
 })
 
 test('renaming a store preserves its members and updates their account links', async () => {
-  const store = await createStore({ slug: 'quarrel' })
+  const store = await createStore({ slug: 'cobalt' })
   const owner = await signInAsOwner(store)
   const staff = await UserFactory.create()
   await MembershipFactory.create({ objectId: store.id, userId: staff.id })
   const browser = await signIn(staff)
 
   assertRedirect(
-    await owner.patch('/admin/quarrel/settings', {
+    await owner.patch('/admin/cobalt/settings', {
       name: 'Quarrel Studio',
-      slug: 'quarrel-studio',
+      slug: 'cobalt-studio',
       tagline: store.tagline,
       currency: store.currency,
       accentColor: store.accentColor,
     }),
-    '/admin/quarrel-studio/settings',
+    '/admin/cobalt-studio/settings',
     303,
   )
 
-  expect((await browser.get('/admin/quarrel')).status).toBe(404)
-  expect((await browser.get('/admin/quarrel-studio')).status).toBe(200)
-  expect((await owner.get('/admin/quarrel-studio/members')).status).toBe(200)
+  expect((await browser.get('/admin/cobalt')).status).toBe(404)
+  expect((await browser.get('/admin/cobalt-studio')).status).toBe(200)
+  expect((await owner.get('/admin/cobalt-studio/members')).status).toBe(200)
   const account = await browser.get('/account')
   const page = await account.text()
-  expect(page).toContain(
-    'href="/admin/quarrel-studio">Quarrel Studio admin</a>',
-  )
+  expect(page).toContain('href="/admin/cobalt-studio">Quarrel Studio admin</a>')
   expect(page).toContain('<span class="status-badge">Staff</span>')
 })
