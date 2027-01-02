@@ -107,7 +107,8 @@ test('a visitor with a 254-character email can sign up from an invitation and ac
 test('the invited email is visible only to a browser that holds the valid link', async () => {
   const email = 'invitee@example.com'
   const { path, store } = await issueInvitation(email)
-  const stranger = await signIn(await UserFactory.create())
+  const user = await UserFactory.create()
+  const stranger = await signIn(user)
 
   for (const response of [
     await stranger.get('/invitations/1'),
@@ -120,7 +121,12 @@ test('the invited email is visible only to a browser that holds the valid link',
 
   const wrongAccount = await stranger.get(path)
   expect(wrongAccount.status).toBe(403)
-  expect(await wrongAccount.text()).toContain(email)
+  const html = await wrongAccount.text()
+  expect(html).toContain('href="/account">Your stores</a>')
+  expect(html).toContain('Sign out')
+  expect(html).toContain(
+    `You are signed in as ${user.email}. Sign in or sign up as ${email} to accept this invitation.`,
+  )
   expect((await stranger.post(path)).status).toBe(403)
   expect(await Membership.where({ objectId: store.id }).count()).toBe(1)
 })
@@ -212,4 +218,68 @@ test('the invitation expires after seven days and can then be issued again', asy
     303,
   )
   expect(await Invitation.where({ email }).count()).toBe(1)
+})
+
+test('only 20 invitations can be open', async () => {
+  const { store, owner } = await issueInvitation('open@example.com')
+  for (let index = 0; index < 18; index++) {
+    await InvitationFactory.create({ objectId: store.id })
+  }
+  await InvitationFactory.create({
+    objectId: store.id,
+    expiresAt: new Date(0),
+  })
+  await InvitationFactory.create({
+    objectId: store.id,
+    acceptedAt: new Date(),
+  })
+  const path = '/admin/quarrel/members/invitations'
+  assertRedirect(
+    await owner.post(path, { email: 'first@example.com' }),
+    '/admin/quarrel/members',
+    303,
+  )
+
+  const limited = await owner.post(path, { email: 'second@example.com' })
+  expect(limited.status).toBe(422)
+  expect(await limited.text()).toContain(
+    'A store can have up to 20 open invitations.',
+  )
+  expect(
+    await Invitation.where({
+      objectId: store.id,
+      acceptedAt: null,
+      expiresAt: { gt: new Date() },
+    }).count(),
+  ).toBe(20)
+
+  await assertInvalid(
+    await owner.post(path, { email: 'OPEN@EXAMPLE.COM' }),
+    'email',
+    'This person already has an open invitation.',
+  )
+})
+
+test.each(['2.5', 'missing', '9999'])(
+  'member and invitation actions return 404 for ID %s',
+  async (id) => {
+    const { owner } = await issueInvitation('invitee@example.com')
+    for (const path of ['members', 'members/invitations']) {
+      const response = await owner.delete(`/admin/quarrel/${path}/${id}`)
+      expect(response.status).toBe(404)
+      expect(response.headers.get('cache-control')).toBe('no-store')
+      const page = await response.text()
+      expect(page).toContain('<title>Not found. | Piston shop</title>')
+      expect(page).toContain('href="/account">Your stores</a>')
+    }
+  },
+)
+
+test('the invitation form rejects an email longer than 254 characters', async () => {
+  const { owner } = await issueInvitation('invitee@example.com')
+  const email = `${'a'.repeat(243)}@example.com`
+  const response = await owner.post('/admin/quarrel/members/invitations', {
+    email,
+  })
+  await assertInvalid(response, 'email')
 })

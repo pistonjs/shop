@@ -1,7 +1,10 @@
-import * as z from 'zod'
+import { emailSchema } from '../../lib/validation.js'
+
+export const ownedStoreLimit = 3
+export const ownedStoreLimitMessage = `You can own up to ${ownedStoreLimit} stores.`
 
 export class User extends ApplicationModel.fields({
-  email: string().required().unique().check(z.email().toLowerCase()),
+  email: string().required().unique().check(emailSchema),
   password: password().required(),
 }) {
   sessions = hasMany(() => Session, { onDelete: 'delete' })
@@ -13,6 +16,14 @@ export class User extends ApplicationModel.fields({
     name: string
     slug: string
   }): Promise<void> {
+    const ownedStores = await Membership.where({
+      userId: this.id,
+      role: 'owner',
+    }).count()
+    if (ownedStores >= ownedStoreLimit) {
+      throw new InvalidInput({ base: [ownedStoreLimitMessage] })
+    }
+
     const store = await Store.create({ slug })
 
     try {
@@ -34,7 +45,7 @@ export class User extends ApplicationModel.fields({
       }
 
       if (hasOwnerLimit(error)) {
-        throw new InvalidInput({ base: ['You can own up to 3 stores.'] })
+        throw new InvalidInput({ base: [ownedStoreLimitMessage] })
       }
 
       throw error
@@ -42,6 +53,7 @@ export class User extends ApplicationModel.fields({
   }
 }
 
+// The memberships_owner_limit trigger enforces the cap on concurrent inserts.
 function hasOwnerLimit(error: unknown): boolean {
   return (
     error instanceof Error &&

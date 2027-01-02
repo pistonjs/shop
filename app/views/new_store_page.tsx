@@ -8,7 +8,7 @@ export function NewStorePage({ form }: { form: Form<NewStoreForm> }) {
         method="post"
         action={pathTo(AccountStoresController, 'create')}
       >
-        <p {...form.error('base')} class="field-error" role="alert" />
+        <p {...form.error('base')} class="alert-error" role="alert" />
         <div class="field">
           <label {...form.label('name')}>Store name</label>
           <input {...form.input('name')} />
@@ -18,9 +18,12 @@ export function NewStorePage({ form }: { form: Form<NewStoreForm> }) {
           <label {...form.label('slug')}>Store address</label>
           <input
             {...address}
-            aria-describedby={
-              address['aria-describedby'] ?? 'store-address-hint'
-            }
+            aria-describedby={[
+              'store-address-hint',
+              address['aria-describedby'],
+            ]
+              .filter(Boolean)
+              .join(' ')}
           />
           <p class="field-hint" id="store-address-hint">
             Choose the part after /stores/. Use lowercase letters, numbers and
@@ -30,7 +33,7 @@ export function NewStorePage({ form }: { form: Form<NewStoreForm> }) {
         </div>
         <div>
           <button class="btn btn-primary" type="submit">
-            Create store
+            Create a store
           </button>
         </div>
       </form>

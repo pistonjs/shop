@@ -12,6 +12,8 @@ export type ProductStatus = (typeof PRODUCT_STATUSES)[number]
 export const ORDER_STATUSES = ['new', 'packed', 'shipped', 'cancelled'] as const
 export type OrderStatus = (typeof ORDER_STATUSES)[number]
 
+export const emailSchema = z.email().max(254).toLowerCase()
+
 export const slugSchema = z
   .string()
   .trim()

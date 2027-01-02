@@ -1,6 +1,7 @@
 import * as z from 'zod'
+import { emailSchema } from '../../lib/validation.js'
 
 export class SignInForm extends ApplicationForm.fields({
-  email: z.email().toLowerCase(),
+  email: emailSchema,
   password: z.string().min(1),
 }) {}

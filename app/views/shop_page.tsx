@@ -4,10 +4,12 @@ export function ShopPage({
   title,
   children,
   signedIn,
+  accountCurrent,
 }: {
   title: string
   children: Child
   signedIn?: boolean
+  accountCurrent?: boolean | undefined
 }) {
   return (
     <>
@@ -19,7 +21,7 @@ export function ShopPage({
           </a>
           {signedIn !== undefined && (
             <nav class="header-nav" aria-label="Account">
-              <AccountLinks signedIn={signedIn} />
+              <AccountLinks signedIn={signedIn} current={accountCurrent} />
             </nav>
           )}
         </div>

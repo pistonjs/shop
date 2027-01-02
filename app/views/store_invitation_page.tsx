@@ -12,9 +12,19 @@ export function StoreInvitationPage({
   userEmail: string | undefined
 }) {
   return (
-    <ShopPage title={`Invitation to ${storeName}`}>
+    <ShopPage
+      title={`Invitation to ${storeName}`}
+      signedIn={userEmail !== undefined ? true : undefined}
+    >
       <p>You are invited to join {storeName} as staff.</p>
-      <p>This invitation is for {invitedEmail}.</p>
+      {userEmail && userEmail !== invitedEmail ? (
+        <p>
+          You are signed in as {userEmail}. Sign in or sign up as {invitedEmail}{' '}
+          to accept this invitation.
+        </p>
+      ) : (
+        <p>This invitation is for {invitedEmail}.</p>
+      )}
       {userEmail === invitedEmail ? (
         <form action={path} method="post">
           <button class="btn btn-primary" type="submit">

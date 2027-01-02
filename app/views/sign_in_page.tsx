@@ -4,13 +4,13 @@ export function SignInPage({
   form,
   returnTo,
 }: {
-  returnTo: string | undefined
+  returnTo: string
   form: Form<SignInForm>
 }) {
   return (
     <ShopPage title="Sign in">
       <form method="post" class="form-stack">
-        <p class="field-error" role="alert" {...form.error('base')} />
+        <p class="alert-error" role="alert" {...form.error('base')} />
         <div class="field">
           <label {...form.label('email')}>Email</label>
           <input {...form.input('email')} autocomplete="username" />
@@ -27,10 +27,12 @@ export function SignInPage({
           </button>
         </div>
       </form>
-      <p>
+      <p class="auth-switch">
+        New here?{' '}
         <a href={authPath(pathTo(SignUpsController, 'new'), returnTo)}>
           Sign up
         </a>
+        .
       </p>
     </ShopPage>
   )

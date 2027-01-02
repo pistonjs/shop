@@ -189,3 +189,32 @@ test('the home page finds listings after the first page of the registry', async 
   expect(page).toContain('href="/stores/listed"')
   expect(page).not.toContain('href="/stores/unlisted-')
 })
+
+test('the home page lists the newest 50 active listings and skips a missing store', async () => {
+  for (let index = 0; index < 53; index++) {
+    const slug = `listed-${index}`
+    const uuid = crypto.randomUUID()
+    const state = index === 51 ? 'deleting' : 'ready'
+    await RegisteredObject.create({
+      objectClass: 'Store',
+      uuid,
+      lookup: JSON.stringify({ slug }),
+      lookupKey: JSON.stringify(['Store', [['slug', slug]]]),
+      state,
+    })
+    await StoreListingFactory.create({
+      objectId: uuid,
+      productCount: index === 52 ? 0 : 1,
+    })
+  }
+
+  const page = await (await request.get('/')).text()
+  expect(page).toContain('href="/stores/listed-50"')
+  expect(page).toContain('href="/stores/listed-2"')
+  expect(page.indexOf('href="/stores/listed-50"')).toBeLessThan(
+    page.indexOf('href="/stores/listed-2"'),
+  )
+  for (const index of [0, 1, 51, 52]) {
+    expect(page).not.toContain(`href="/stores/listed-${index}"`)
+  }
+})

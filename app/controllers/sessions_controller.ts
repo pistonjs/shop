@@ -23,7 +23,7 @@ export class SessionsController extends ApplicationController {
 
     await Session.start(user, this.cookies)
 
-    return this.redirect(this.returnTo ?? '/')
+    return this.redirect(this.returnTo)
   }
 
   async destroy() {

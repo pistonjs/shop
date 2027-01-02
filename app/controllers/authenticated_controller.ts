@@ -11,18 +11,15 @@ export class AuthenticatedController extends Controller {
     return this.#user
   }
 
-  protected get returnTo(): string | undefined {
-    const source = new URL(this.c.req.url)
-    const value = this.c.req.query('return_to')
-    const target = value ? URL.parse(value, source) : null
+  /** The address to open after signing in. It always stays on this site. */
+  protected get returnTo(): string {
+    const { url } = this.c.req
+    const target = URL.parse(this.c.req.query('return_to') || '/', url)
 
-    if (
-      target?.origin === source.origin &&
-      target.protocol === source.protocol &&
-      !target.username &&
-      !target.password
-    )
-      return target.href
+    return target?.origin === new URL(url).origin &&
+      !target.pathname.startsWith('//')
+      ? target.pathname + target.search + target.hash
+      : '/'
   }
 
   protected get session(): Session {

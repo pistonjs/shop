@@ -152,7 +152,9 @@ test('renaming a store preserves its members and updates their account links', a
   expect((await browser.get('/admin/quarrel-studio')).status).toBe(200)
   expect((await owner.get('/admin/quarrel-studio/members')).status).toBe(200)
   const account = await browser.get('/account')
-  expect(await account.text()).toContain(
-    'href="/admin/quarrel-studio">Quarrel Studio admin</a> (Staff)',
+  const page = await account.text()
+  expect(page).toContain(
+    'href="/admin/quarrel-studio">Quarrel Studio admin</a>',
   )
+  expect(page).toContain('<span class="status-badge">Staff</span>')
 })

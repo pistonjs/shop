@@ -1,3 +1,5 @@
+import { ownedStoreLimit } from '../models/user.js'
+
 export class AccountsController extends ApplicationController {
   async show(): Promise<Response> {
     const memberships = await Membership.where({ userId: this.user.id })
@@ -16,7 +18,13 @@ export class AccountsController extends ApplicationController {
       }),
     )
 
+    const ownedStores = memberships.filter(
+      ({ role }) => role === 'owner',
+    ).length
     return this.render(AccountPage, {
+      email: this.user.email,
+      canCreateStore: ownedStores < ownedStoreLimit,
+      passwordChanged: this.c.req.query('password') === 'changed',
       stores: stores.filter((store) => store !== null),
     })
   }

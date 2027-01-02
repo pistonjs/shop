@@ -29,7 +29,7 @@ export function AdminProductsIndex({
         <div class="empty-state">
           <h2>No products yet</h2>
           <p class="muted">
-            Create your first product with a repeating pattern swatch.
+            Your store appears on the home page once it has an active product.
           </p>
           <p>
             <a

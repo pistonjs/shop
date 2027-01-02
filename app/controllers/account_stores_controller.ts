@@ -7,6 +7,6 @@ export class AccountStoresController extends ApplicationController {
     const input = await this.params.parse(NewStoreForm)
     await this.user.openStore(input)
 
-    return this.redirect(pathTo(AdminOrdersController, 'index', input.slug))
+    return this.redirect(pathTo(AdminProductsController, 'index', input.slug))
   }
 }

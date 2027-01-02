@@ -1,7 +1,18 @@
-export function AccountLinks({ signedIn }: { signedIn: boolean }) {
+export function AccountLinks({
+  signedIn,
+  current = false,
+}: {
+  signedIn: boolean
+  current?: boolean | undefined
+}) {
   return signedIn ? (
     <>
-      <a href={pathTo(AccountsController, 'show')}>Your stores</a>
+      <a
+        href={pathTo(AccountsController, 'show')}
+        aria-current={current ? 'page' : undefined}
+      >
+        Your stores
+      </a>
       <form action={pathTo(SessionsController, 'destroy')} method="post">
         <input type="hidden" name="_method" value="DELETE" />
         <button class="btn btn-small" type="submit">

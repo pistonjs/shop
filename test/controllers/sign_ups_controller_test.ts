@@ -1,7 +1,18 @@
 import { expect, test } from 'vitest'
 
 test('a visitor can sign up and gets a session', async () => {
-  expect((await request.get('/sign-up')).status).toBe(200)
+  const page = await request.get('/sign-up')
+  expect(page.status).toBe(200)
+  const html = await page.text()
+  expect(html).toContain(
+    'Already have an account? <a href="/sign-in">Sign in</a>.',
+  )
+  expect(html).toMatch(
+    /autocomplete="new-password"[^>]*minlength="8"[^>]*aria-describedby="[^"]*new-password-hint"/i,
+  )
+  expect(html).toContain(
+    'id="new-password-hint">Use at least 8 characters.</p>',
+  )
 
   const response = await request.post('/sign-up', {
     email: 'Ada@Example.com',
@@ -64,4 +75,13 @@ test.each([
     '/',
     303,
   )
+})
+
+test('sign-up rejects an email longer than 254 characters', async () => {
+  const email = `${'a'.repeat(243)}@example.com`
+  await assertInvalid(
+    await request.post('/sign-up', { email, password: 'sample password' }),
+    'email',
+  )
+  expect(await User.count()).toBe(0)
 })

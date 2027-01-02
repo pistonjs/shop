@@ -32,6 +32,5 @@ export abstract class AdminController extends ApplicationController {
     }
 
     controller.#membership = membership
-    controller.c.header('Cache-Control', 'no-store')
   }
 }

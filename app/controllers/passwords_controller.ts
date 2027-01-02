@@ -25,6 +25,8 @@ export class PasswordsController extends ApplicationController {
     await Session.endAll(this.user)
     await Session.start(this.user, this.cookies)
 
-    return this.redirect('/')
+    return this.redirect(
+      `${pathTo(AccountsController, 'show')}?password=changed`,
+    )
   }
 }

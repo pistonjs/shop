@@ -1,13 +1,22 @@
+import { type MiddlewareHandler } from 'hono'
+
+const noStore: MiddlewareHandler = async (c, next) => {
+  await next()
+  c.header('Cache-Control', 'no-store')
+}
+
 export default routes((r) => {
   r.root(StoresController, 'index')
+  r.use('/account/*', noStore)
+  r.use('/password', noStore)
+  r.use('/sign-out', noStore)
   r.get('/account', AccountsController, 'show')
   r.get('/account/stores/new', AccountStoresController, 'new')
   r.post('/account/stores', AccountStoresController, 'create')
 
   r.scope('/invitations/:token', (r) => {
-    r.use('/', async (c, next) => {
+    r.use('/', noStore, async (c, next) => {
       await next()
-      c.header('Cache-Control', 'no-store')
       c.header('Referrer-Policy', 'no-referrer')
     })
     r.get('/', InvitationsController, 'show')
@@ -33,6 +42,7 @@ export default routes((r) => {
   })
 
   r.scope('/admin/:store', (r) => {
+    r.use(noStore)
     r.inside(
       Store,
       (c) => Store.findBy({ slug: c.req.param('store') }),
@@ -61,8 +71,12 @@ export default routes((r) => {
 
         r.get('/members', AdminMembersController, 'index')
         r.delete('/members/:id', AdminMembersController, 'destroy')
-        r.post('/members/invitations', AdminMembersController, 'invite')
-        r.delete('/members/invitations/:id', AdminMembersController, 'cancel')
+        r.post('/members/invitations', AdminInvitationsController, 'invite')
+        r.delete(
+          '/members/invitations/:id',
+          AdminInvitationsController,
+          'cancel',
+        )
       },
     )
   })

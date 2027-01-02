@@ -21,7 +21,7 @@ export function AdminShell({
 
   return (
     <div style={themeStyle}>
-      <header class="site-header">
+      <header class="site-header admin-site-header">
         <div class="container site-header-inner">
           <a
             class="brand-link"

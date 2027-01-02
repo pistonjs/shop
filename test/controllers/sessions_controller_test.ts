@@ -12,6 +12,7 @@ test('a signed-out browser is sent to sign-in with its destination', async () =>
 
   const update = await request.patch('/password')
   assertRedirect(update, '/sign-in', 303)
+  expect(response.headers.get('cache-control')).toBe('no-store')
 
   const json = await request.json.get('/password')
   expect(json.status).toBe(401)
@@ -27,7 +28,10 @@ test('sign-in accepts a different email case and keeps the destination', async (
 
   const html = await page.text()
   expect(html).toContain('<form method="post"')
-  expect(html).toContain('/sign-up?return_to=')
+  expect(html).toContain('New here?')
+  expect(html).toContain(
+    'href="/sign-up?return_to=%2Fpassword%3Ftab%3Dsecurity">Sign up</a>.',
+  )
 
   const response = await request.post(
     '/sign-in?return_to=%2Fpassword%3Ftab%3Dsecurity',
@@ -53,6 +57,7 @@ test.each([
   '/\\example.com',
   'javascript:alert(1)',
   'blob:https://example.com/id',
+  'https://app.test//example.com',
   '',
 ])('sign-in does not lead to "%s"', async (returnTo) => {
   const user = await UserFactory.create()
@@ -79,7 +84,9 @@ test.each(['known', 'unknown'])(
 
     expect(response.status).toBe(422)
     const page = await response.text()
-    expect(page).toContain('The email or password is wrong.')
+    expect(page).toMatch(
+      /<p[^>]*class="alert-error"[^>]*>The email or password is wrong\.<\/p>/,
+    )
     expect(page).toContain(`value="${email}"`)
     expect(page).not.toContain('value="wrong"')
     expect(await Session.count()).toBe(0)
@@ -125,4 +132,12 @@ test('the eleventh attempt from the same address is refused', async () => {
   }
 
   expect((await request.post('/sign-in', input, { headers })).status).toBe(429)
+})
+
+test('sign-in validates the email length before checking credentials', async () => {
+  const email = `${'a'.repeat(243)}@example.com`
+  await assertInvalid(
+    await request.post('/sign-in', { email, password: 'sample password' }),
+    'email',
+  )
 })

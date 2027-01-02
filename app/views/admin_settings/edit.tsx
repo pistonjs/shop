@@ -18,6 +18,7 @@ export function AdminSettingsEdit({
     '--accent-link': link,
   } = storeTheme(store.accentColor)
   const ratio = contrastRatio(accent, ink).toFixed(1)
+  const address = form.input('slug')
 
   return (
     <AdminShell store={store} slug={slug} isOwner={isOwner} active="settings">
@@ -31,6 +32,7 @@ export function AdminSettingsEdit({
         class="form-stack"
       >
         <input type="hidden" name="_method" value="PATCH" />
+        <p {...form.error('base')} class="alert-error" role="alert" />
 
         <div class="field">
           <label {...form.label('name')}>Store name</label>
@@ -39,9 +41,17 @@ export function AdminSettingsEdit({
         </div>
 
         <div class="field">
-          <label {...form.label('slug')}>URL slug</label>
-          <input {...form.input('slug')} />
-          <p class="field-hint">
+          <label {...form.label('slug')}>Store address</label>
+          <input
+            {...address}
+            aria-describedby={[
+              'store-address-hint',
+              address['aria-describedby'],
+            ]
+              .filter(Boolean)
+              .join(' ')}
+          />
+          <p class="field-hint" id="store-address-hint">
             Changes the storefront address (/stores/slug) and admin address.
           </p>
           <p {...form.error('slug')} class="field-error" role="alert" />

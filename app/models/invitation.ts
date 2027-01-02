@@ -1,22 +1,63 @@
-import { and, eq, gt, isNull, sql } from 'drizzle-orm'
-import * as z from 'zod'
+import { and, eq, gt, isNull, lte, sql } from 'drizzle-orm'
+import { emailSchema } from '../../lib/validation.js'
 
 const purpose = 'store staff invitation'
 const lifetimeMs = 7 * 24 * 60 * 60 * 1000
 
-export const invitationEmail = z
-  .string()
-  .trim()
-  .toLowerCase()
-  .max(254)
-  .pipe(z.email())
+const openLimit = 20
 
 export class Invitation extends ApplicationModel.fields({
   objectId: string().required(),
-  email: string().required().check(invitationEmail),
+  email: string().required().check(emailSchema),
   acceptedAt: datetime(),
   expiresAt: datetime().default(() => new Date(Date.now() + lifetimeMs)),
 }) {
+  static async issue(objectId: string, email: string): Promise<void> {
+    const now = new Date()
+    const invitations = this.table
+    const pending = this.where({ objectId, acceptedAt: null })
+
+    // An expired invitation would still block a new one for the same email.
+    await db()
+      .delete(invitations)
+      .where(
+        and(
+          eq(invitations.objectId, objectId),
+          eq(invitations.email, email),
+          isNull(invitations.acceptedAt),
+          lte(invitations.expiresAt, now),
+        ),
+      )
+
+    if (await pending.where({ email }).first()) {
+      throw new InvalidInput({
+        email: ['This person already has an open invitation.'],
+      })
+    }
+
+    if (
+      (await pending.where({ expiresAt: { gt: now } }).count()) >= openLimit
+    ) {
+      throw new InvalidInput({
+        base: [`A store can have up to ${openLimit} open invitations.`],
+      })
+    }
+
+    await this.create({ objectId, email })
+  }
+
+  static async cancel(objectId: string, id: string): Promise<void> {
+    const invitation = await this.where({ objectId, acceptedAt: null }).find(id)
+    const invitations = this.table
+    const [cancelled] = await db()
+      .delete(invitations)
+      .where(
+        and(eq(invitations.id, invitation.id), isNull(invitations.acceptedAt)),
+      )
+      .returning({ id: invitations.id })
+    if (!cancelled) throw new RecordNotFound(this.name, id)
+  }
+
   static async fromToken(token: string): Promise<Invitation | null> {
     const invitation = await this.findBySignedToken(purpose, token)
     return invitation &&
@@ -27,6 +68,7 @@ export class Invitation extends ApplicationModel.fields({
   }
 
   async link(origin: string): Promise<string> {
+    // Showing the link again does not extend the invitation's stored expiry.
     const token = await this.signedToken(purpose, { expiresIn: '7 days' })
     const path = pathTo(InvitationsController, 'show', token)
     return new URL(path, origin).href

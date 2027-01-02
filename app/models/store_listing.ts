@@ -33,7 +33,7 @@ export type StoreListingSnapshot = {
 
 const samplePatternsSchema = z.array(samplePatternSchema).max(3)
 
-// D1 lets the home page list every store without opening their objects.
+// D1 lets the home page list stores without opening their objects.
 export class StoreListing extends ApplicationModel.fields({
   objectId: string().required().unique(),
   name: string().required().max(80),

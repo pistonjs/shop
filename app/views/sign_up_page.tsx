@@ -4,13 +4,15 @@ export function SignUpPage({
   form,
   returnTo,
 }: {
-  returnTo: string | undefined
+  returnTo: string
   form: Form<User>
 }) {
+  const password = form.input('password')
+
   return (
     <ShopPage title="Sign up">
       <form method="post" class="form-stack">
-        <p class="field-error" role="alert" {...form.error('base')} />
+        <p class="alert-error" role="alert" {...form.error('base')} />
         <div class="field">
           <label {...form.label('email')}>Email</label>
           <input {...form.input('email')} autocomplete="username" />
@@ -18,7 +20,20 @@ export function SignUpPage({
         </div>
         <div class="field">
           <label {...form.label('password')}>Password</label>
-          <input {...form.input('password')} autocomplete="new-password" />
+          <input
+            {...password}
+            autocomplete="new-password"
+            minLength={8}
+            aria-describedby={[
+              'new-password-hint',
+              password['aria-describedby'],
+            ]
+              .filter(Boolean)
+              .join(' ')}
+          />
+          <p class="field-hint" id="new-password-hint">
+            Use at least 8 characters.
+          </p>
           <p {...form.error('password')} class="field-error" role="alert" />
         </div>
         <div>
@@ -27,10 +42,12 @@ export function SignUpPage({
           </button>
         </div>
       </form>
-      <p>
+      <p class="auth-switch">
+        Already have an account?{' '}
         <a href={authPath(pathTo(SessionsController, 'new'), returnTo)}>
           Sign in
         </a>
+        .
       </p>
     </ShopPage>
   )

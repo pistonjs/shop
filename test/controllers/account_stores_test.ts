@@ -11,13 +11,16 @@ test('a signed-in person can create a store and open its empty storefront', asyn
   const user = await UserFactory.create()
   const browser = await signIn(user)
 
-  expect((await browser.get('/account/stores/new')).status).toBe(200)
+  const createPage = await browser.get('/account/stores/new')
+  expect(createPage.status).toBe(200)
+  expect(createPage.headers.get('cache-control')).toBe('no-store')
+  expect(await createPage.text()).toContain('>Create a store</button>')
   assertRedirect(
     await browser.post('/account/stores', {
       name: 'New shop',
       slug: 'new-shop',
     }),
-    '/admin/new-shop',
+    '/admin/new-shop/products',
     303,
   )
 
@@ -29,11 +32,20 @@ test('a signed-in person can create a store and open its empty storefront', asyn
       role: 'owner',
     }).count(),
   ).toBe(1)
-  expect((await browser.get('/admin/new-shop')).status).toBe(200)
-  const account = await browser.get('/account')
-  expect(await account.text()).toContain(
-    'href="/admin/new-shop">New shop admin</a> (Owner)',
+  const products = await browser.get('/admin/new-shop/products')
+  expect(products.status).toBe(200)
+  expect(await products.text()).toContain(
+    'Your store appears on the home page once it has an active product.',
   )
+  const account = await browser.get('/account')
+  expect(account.headers.get('cache-control')).toBe('no-store')
+  const html = await account.text()
+  expect(html).toContain(`Signed in as ${user.email}.`)
+  expect(html).toContain('href="/account" aria-current="page">Your stores</a>')
+  expect(html).toContain('<table class="admin-table">')
+  expect(html).toContain('href="/admin/new-shop">New shop admin</a>')
+  expect(html).toContain('<span class="status-badge">Owner</span>')
+  expect(html).toContain('href="/stores/new-shop">View New shop</a>')
 
   const storefront = await request.get('/stores/new-shop')
   expect(storefront.status).toBe(200)
@@ -71,7 +83,11 @@ test('a taken address leaves the original store and owner intact', async () => {
     slug: 'quarrel',
   })
   await assertInvalid(response, 'slug', 'Already taken')
-  expect(await response.text()).toContain('value="New shop"')
+  const page = await response.text()
+  expect(page).toContain('value="New shop"')
+  expect(page).toMatch(
+    /aria-describedby="[^"]*store-address-hint[^"]*error[^"]*"/,
+  )
   expect((await Store.findBy({ slug: 'quarrel' })).id).toBe(store.id)
   expect(await Membership.where({ userId: newOwner.id }).count()).toBe(0)
   expect(await RegisteredObject.count()).toBe(1)
@@ -106,7 +122,14 @@ test('concurrent requests enforce the three-store ownership limit in D1', async 
     name: 'Taken shop',
     slug: staffStore.slug,
   })
-  await assertInvalid(taken, 'slug', 'Already taken')
+  // The ownership check takes priority over reserving a duplicate address.
+  expect(taken.status).toBe(422)
+  expect(await taken.text()).toContain('You can own up to 3 stores.')
+  expect(await RegisteredObject.count()).toBe(4)
+
+  const page = await (await browser.get('/account')).text()
+  expect(page).toContain('You can own up to 3 stores.')
+  expect(page).not.toContain('href="/account/stores/new"')
 })
 
 test('a failed profile write removes the store and owner so the address can be reused', async () => {
@@ -123,7 +146,7 @@ test('a failed profile write removes the store and owner so the address can be r
 
   assertRedirect(
     await browser.post('/account/stores', input),
-    '/admin/retry-shop',
+    '/admin/retry-shop/products',
     303,
   )
   expect(
