@@ -1,3 +1,8 @@
+import {
+  isSampleStoreSlug,
+  reservedSampleSlugMessage,
+} from '../../lib/sample_stores.js'
+
 export class AdminSettingsController extends AdminController {
   static override ownerOnly = true
 
@@ -17,6 +22,10 @@ export class AdminSettingsController extends AdminController {
     const { slug, ...settings } = await this.params.parse(StoreSettingsForm)
 
     if (slug !== currentSlug) {
+      if (isSampleStoreSlug(slug)) {
+        throw new InvalidInput({ slug: [reservedSampleSlugMessage] })
+      }
+
       // Rename first to reject a taken slug before saving, even if the profile write later fails.
       const handle = await Store.find(Store.current().id)
       await handle.rename({ slug })

@@ -997,7 +997,7 @@ packages:
     resolution: {integrity: sha512-1JjEcP70HexWwqyVcprAljkmeuPuX455ayiUrqnbXEt3NeN/N0+qxCkln3Gywccyd625TfmrqY3nwoLyKO6r6g==}
 
   '@pistonjs/cli@file:.piston-local/pistonjs-cli-0.0.0.tgz':
-    resolution: {integrity: sha512-VoRIKa7ZbVBP5/JZ7axbmeyniFyxBiPAKRZO5CqJTHANmJ5qJU5EZELS3L/rWdRmXhZShZIndQGBTN0SlkSzSA==, tarball: file:.piston-local/pistonjs-cli-0.0.0.tgz}
+    resolution: {integrity: sha512-99+eXXDMeLI++Z9nak7Na+ZAlcMgaAaoQIOoZ+xBLl4AK/PVcV7/RfXR0WDwDDv1YPhDSSiEdNDzVZUVqNMCmg==, tarball: file:.piston-local/pistonjs-cli-0.0.0.tgz}
     version: 0.0.0
     engines: {node: '>=24'}
     hasBin: true
@@ -1008,14 +1008,14 @@ packages:
       vitest: ^5.1.2
 
   '@pistonjs/core@file:.piston-local/pistonjs-core-0.0.0.tgz':
-    resolution: {integrity: sha512-iKf2XFMpPDjZAqtaOhtCrGGUKP/prix8GBtVGlr211jZ5ZeBGrhUzkBJhQRyU+VzSn2N4YKJBIRsfjn6cAzc6A==, tarball: file:.piston-local/pistonjs-core-0.0.0.tgz}
+    resolution: {integrity: sha512-5KGfsLxjkCJ3Jq7ZVEdkxMiVuWQ9/VduQsHD6tYJqSzEfOwbch0QybJx6DfH26l5RTY1FLuF/oKuYWbP6gPfqw==, tarball: file:.piston-local/pistonjs-core-0.0.0.tgz}
     version: 0.0.0
     peerDependencies:
       hono: ^5.0.5
       zod: ^4.6.7
 
   '@pistonjs/database@file:.piston-local/pistonjs-database-0.0.0.tgz':
-    resolution: {integrity: sha512-lb3i3Z6b3zBl5bFwhcu2HOLLMI60swaj7oClPcvRlWYn1nemCwZmQDgFlbbZmDcuX63eFRJyoQI1pmROvQu6Lg==, tarball: file:.piston-local/pistonjs-database-0.0.0.tgz}
+    resolution: {integrity: sha512-/SO/e1PEGR71f25VecmzDZX9jQ0SJqzYkt7Nf3iFeTbGbYHMDTWvV7IkD2Czjq7+kfN2TWm7YSI1zXczYUDJxQ==, tarball: file:.piston-local/pistonjs-database-0.0.0.tgz}
     version: 0.0.0
     peerDependencies:
       '@pistonjs/core': 0.0.0
@@ -1029,7 +1029,7 @@ packages:
       zod: ^4.6.7
 
   '@pistonjs/objects@file:.piston-local/pistonjs-objects-0.0.0.tgz':
-    resolution: {integrity: sha512-AUvKw8ExHRIvXqR2EvWv50Wp71+bVgroheMQh1Bf5Hrw55TmmUU0aFDx2lsQgVnO7copvdamiZIAtqfuqczc6g==, tarball: file:.piston-local/pistonjs-objects-0.0.0.tgz}
+    resolution: {integrity: sha512-0NRSbsf8K1fUsK/zD2NcqLiUCP1qzBP+tJCAWnDQhxV2rjeFSKNBVDWwPTqdp+nNAV41FeqDwNfHaroXAoszTg==, tarball: file:.piston-local/pistonjs-objects-0.0.0.tgz}
     version: 0.0.0
     peerDependencies:
       '@pistonjs/core': 0.0.0

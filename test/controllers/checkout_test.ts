@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import { requestUntilLimited } from '../support/rate_limit.js'
 import { createStore } from '../support/store_helper.js'
 
 const buyer = {
@@ -463,4 +464,46 @@ test('checkout asks the visitor to confirm a new currency even when the total is
     totalPrice: price,
     stock: 9,
   })
+})
+
+test('checkout warns visitors not to enter real personal details and enforces the shopping rate limit', async () => {
+  const store = await createStore({ slug: 'quarrel', currency: 'EUR' })
+  const { productId, price } = await runInObject(Store, store.id, async () => {
+    const product = await ProductFactory.create({ stock: 99 })
+    return { productId: product.id, price: product.price }
+  })
+
+  const headers = { 'cf-connecting-ip': '198.51.100.20' }
+  const add = await request.post(
+    '/stores/quarrel/cart/items',
+    { productId, quantity: 1 },
+    { headers },
+  )
+  const cookie = extractCookiePair(add)
+
+  const page = await (
+    await request.get('/stores/quarrel/checkout', undefined, {
+      headers: { ...headers, cookie },
+    })
+  ).text()
+  expect(page).toContain('public demo')
+  expect(page).toContain('Do not enter real personal details.')
+
+  const limited = await requestUntilLimited(29, () =>
+    request.post(
+      '/stores/quarrel/checkout',
+      {
+        ...buyer,
+        customerName: ' ',
+        totalPrice: price,
+        currency: store.currency,
+      },
+      { headers: { ...headers, cookie } },
+    ),
+  )
+  expect(limited.headers.get('content-type')).toContain('text/html')
+  const errorPage = await limited.text()
+  expect(errorPage).toContain('Too many attempts. Try again in a minute.')
+  expect(errorPage).toContain('Status 429')
+  expect(await runInObject(Store, store.id, () => Order.count())).toBe(0)
 })

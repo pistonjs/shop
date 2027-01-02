@@ -1,3 +1,5 @@
+import { isSampleEmail } from '../../lib/sample_stores.js'
+
 export class SignUpsController extends ApplicationController {
   static skipBefore: Before<SignUpsController> = [
     [AuthenticatedController.requireUser, { only: ['new', 'create'] }],
@@ -15,9 +17,16 @@ export class SignUpsController extends ApplicationController {
   }
 
   async create() {
-    const user = await User.create(
-      await this.params.permit(User, 'email', 'password'),
-    )
+    const input = await this.params.permit(User, 'email', 'password')
+
+    // The seeds create these accounts. Nobody else may own the sample stores.
+    if (isSampleEmail(input.email)) {
+      throw new InvalidInput({
+        email: ['This email is reserved for a sample account.'],
+      })
+    }
+
+    const user = await User.create(input)
 
     await Session.start(user, this.cookies)
 

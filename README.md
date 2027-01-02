@@ -17,8 +17,6 @@ A multi-store demo shop built with [Piston](https://github.com/pistonjs/piston),
 
 Store creation reserves the requested address, adds the owner and sets up the storefront. If setup fails, the shop removes the store and frees the address. If the Worker stops before writing the profile, the unfinished address may stay reserved. An unfinished store uses one of the three places and stays off the account page.
 
-Sign-in needs the Workers Paid plan when deployed. Hashing a password takes about 130 ms of CPU time.
-
 ## Running locally
 
 ```sh
@@ -28,7 +26,7 @@ pnpm db:reset
 pnpm dev
 ```
 
-Create `.dev.vars` once per checkout and keep it private. The seed script sets up the sample stores and creates `owner@example.com`, the owner of both stores, and `staff@example.com`, a staff member of Quarrel. It prints a random password for each account when it creates it. `pnpm db:seed` fills in missing sample data and keeps existing accounts and passwords. The seeds run locally because `piston db seed <environment>` cannot call Durable Objects.
+Create `.dev.vars` once per checkout and keep it private. Locally, `pnpm db:seed` runs `SampleStoresJob` directly to create any missing sample stores, creates `owner@example.com` (the owner of both stores) and `staff@example.com` (a staff member of Quarrel), adds their memberships, and prints a random password for each new account. Existing accounts, passwords and store data stay unchanged.
 
 Open `/` for the list of stores, `/stores/quarrel` or `/stores/selvedge` for a storefront, and `/admin/quarrel` or `/admin/selvedge` to sign in and manage a sample store. Open `/account` to see all your stores.
 
@@ -41,6 +39,27 @@ pnpm typecheck
 pnpm test
 pnpm build
 ```
+
+## Deploying
+
+Sign-in needs the Workers Paid plan when deployed. Hashing a password takes about 130 ms of CPU time.
+
+Create a private secret file for `SECRET_KEY` (`.env.production` is gitignored) and deploy the Worker:
+
+```sh
+printf 'SECRET_KEY=%s\n' "$(openssl rand -hex 32)" > .env.production
+pnpm exec piston deploy --secrets-file .env.production
+```
+
+On the first deploy, Piston asks before creating one D1 database (`piston-shop-db`), two queues (`piston-shop-jobs` and `piston-shop-jobs-failed`), and the Worker, then applies D1 migrations and publishes the Worker.
+
+Because `piston db seed production` reads D1 and cannot call Durable Objects, `config/schedule.ts` runs `SampleStoresJob` every hour to create missing sample stores and daily at 04:00 UTC to reset both sample stores back to their sample data. Wait for the hourly job to create Quarrel and Selvedge, then run:
+
+```sh
+pnpm exec piston db seed production
+```
+
+The command reads the sample store IDs from D1, creates `owner@example.com`, `staff@example.com` and their memberships, and prints the random password for each new account. If the sample stores do not exist yet, it stops and tells you to wait for the hourly job.
 
 ## Renewing the packages in `.piston-local/`
 

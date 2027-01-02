@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import { requestUntilLimited } from '../support/rate_limit.js'
 import { signIn } from '../support/sign_in.js'
 
 test('a signed-out browser is sent to sign-in with its destination', async () => {
@@ -125,13 +126,10 @@ test('the eleventh attempt from the same address is refused', async () => {
   const input = { email: 'unknown@example.com', password: 'wrong' }
   const headers = { 'cf-connecting-ip': '192.0.2.1' }
 
-  for (let attempt = 0; attempt < 10; attempt++) {
-    expect((await request.post('/sign-in', input, { headers })).status).toBe(
-      422,
-    )
-  }
+  const attempt = () => request.post('/sign-in', input, { headers })
 
-  expect((await request.post('/sign-in', input, { headers })).status).toBe(429)
+  expect((await attempt()).status).toBe(422)
+  await requestUntilLimited(9, attempt)
 })
 
 test('sign-in validates the email length before checking credentials', async () => {

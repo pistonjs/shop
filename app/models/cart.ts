@@ -11,6 +11,8 @@ export interface LoadedCart {
 }
 
 const EMPTY_CART: LoadedCart = { items: [], itemCount: 0, subtotal: 0 }
+const ABANDONED_CART_TTL_MS = 30 * 24 * 60 * 60 * 1000
+const ABANDONED_CART_BATCH_LIMIT = 20
 
 export class Cart extends ApplicationModel.fields({
   token: string().required().unique().hidden(),
@@ -53,6 +55,8 @@ export class Cart extends ApplicationModel.fields({
       const nextQuantity = (item?.quantity ?? 0) + quantity
       CartItem.checkQuantity(product, nextQuantity)
 
+      if (!cart) await this.pruneAbandoned()
+
       const openCart =
         cart ?? (await Cart.create({ token: crypto.randomUUID() }))
       if (item) {
@@ -90,6 +94,27 @@ export class Cart extends ApplicationModel.fields({
       const item = await this.findOpenItem(id, token)
       await item.destroy()
     })
+  }
+
+  // A write to an item does not update its cart, so both dates count.
+  private static async pruneAbandoned(): Promise<void> {
+    const cutoff = new Date(Date.now() - ABANDONED_CART_TTL_MS)
+    const staleCarts = await this.where({ updatedAt: { lt: cutoff } })
+      .where(
+        sql`NOT EXISTS (SELECT 1 FROM orders WHERE orders.cart_id = ${Cart.table.id})
+          AND NOT EXISTS (
+            SELECT 1 FROM cart_items
+            WHERE cart_items.cart_id = ${Cart.table.id}
+              AND cart_items.updated_at >= ${cutoff.getTime()}
+          )`,
+      )
+      .order('updatedAt', 'asc')
+      .order('id', 'asc')
+      .limit(ABANDONED_CART_BATCH_LIMIT)
+
+    for (const stale of staleCarts) {
+      await stale.destroy()
+    }
   }
 
   private static async findOpenItem(

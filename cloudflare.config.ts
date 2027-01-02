@@ -9,6 +9,10 @@ export default {
         namespace: '1319593609',
         simple: { limit: 10, period: 60 },
       }),
+      SHOPPING_LIMIT: bindings.rateLimit({
+        namespace: '1319593610',
+        simple: { limit: 30, period: 60 },
+      }),
     },
   }),
 }

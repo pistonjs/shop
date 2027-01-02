@@ -114,7 +114,7 @@ test('admin manages categories, renames the store while keeping carts and reject
     accentColor: '#1d4e4f',
   })
   const admin = await signInAsOwner(store)
-  await createStore({ name: 'Selvedge', slug: 'selvedge' })
+  await createStore({ name: 'Linen Mill', slug: 'linen-mill' })
 
   const createCategory = await admin.post('/admin/quarrel/categories', {
     name: 'Courtyard',
@@ -160,7 +160,7 @@ test('admin manages categories, renames the store while keeping carts and reject
   const takenSlug = await admin.post('/admin/quarrel/settings', {
     _method: 'PATCH',
     name: 'Quarrel Studio',
-    slug: 'selvedge',
+    slug: 'linen-mill',
     tagline: 'Updated ceramic tiles.',
     currency: 'GBP',
     accentColor: '#f5d547',

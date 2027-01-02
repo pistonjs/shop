@@ -40,6 +40,16 @@ test('the form explains a taken email', async () => {
   expect(await Session.count()).toBe(0)
 })
 
+test('a visitor cannot take the email of a sample account', async () => {
+  const response = await request.post('/sign-up', {
+    email: 'Owner@Example.com',
+    password: 'sample password',
+  })
+
+  await assertInvalid(response, 'email')
+  expect(await User.count()).toBe(0)
+})
+
 test('sign-up keeps the same-site destination on the page and after submission', async () => {
   const query = new URLSearchParams({ return_to: '/invitations/5' })
   const page = await request.get(`/sign-up?${query}`)

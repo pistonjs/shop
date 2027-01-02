@@ -5,7 +5,7 @@ import { signInAsOwner } from '../support/store_access.js'
 test('settings reject a taken address and keep submitted fields at the current address', async () => {
   const store = await createStore({ slug: 'quarrel', name: 'Quarrel' })
   const admin = await signInAsOwner(store)
-  const otherStore = await createStore({ slug: 'selvedge' })
+  const otherStore = await createStore({ slug: 'linen-mill' })
 
   const response = await admin.patch('/admin/quarrel/settings', {
     slug: otherStore.slug,
@@ -18,7 +18,7 @@ test('settings reject a taken address and keep submitted fields at the current a
   await assertInvalid(response, 'slug', 'Already taken')
   const page = await response.text()
   expect(page).toContain('value="Quarrel Studio"')
-  expect(page).toContain('value="selvedge"')
+  expect(page).toContain('value="linen-mill"')
   expect(page).toContain('value="New tagline."')
   expect(page).toContain('value="GBP" selected')
   expect(page).toContain('value="#f5d547"')
@@ -37,6 +37,42 @@ test('settings reject a taken address and keep submitted fields at the current a
   })
   expect((await Store.findBy({ slug: 'quarrel' })).id).toBe(store.id)
   assertNotEnqueued(PublishListingJob)
+})
+
+test('settings refuse renaming to a reserved sample address while letting a sample store keep its own address', async () => {
+  const visitorStore = await createStore({ slug: 'visitor-shop' })
+  const visitorAdmin = await signInAsOwner(visitorStore)
+
+  for (const reserved of ['quarrel', 'selvedge']) {
+    const response = await visitorAdmin.patch('/admin/visitor-shop/settings', {
+      slug: reserved,
+      name: 'Visitor Shop',
+      tagline: 'Custom goods.',
+      currency: 'USD',
+      accentColor: '#1d4e4f',
+    })
+
+    await assertInvalid(
+      response,
+      'slug',
+      'This address is reserved for a sample store.',
+    )
+  }
+
+  expect((await Store.findBy({ slug: 'visitor-shop' })).id).toBe(
+    visitorStore.id,
+  )
+
+  const quarrel = await createStore({ slug: 'quarrel', name: 'Quarrel' })
+  const quarrelAdmin = await signInAsOwner(quarrel)
+  const keepOwn = await quarrelAdmin.patch('/admin/quarrel/settings', {
+    slug: 'quarrel',
+    name: 'Quarrel Tiles',
+    tagline: 'Updated tagline.',
+    currency: 'EUR',
+    accentColor: '#1d4e4f',
+  })
+  assertRedirect(keepOwn, '/admin/quarrel/settings', 303)
 })
 
 test('a failed profile save keeps the new address and the old settings', async () => {
