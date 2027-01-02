@@ -1,27 +1,44 @@
 import * as z from 'zod'
-import { isAdminOpen } from '../../lib/admin_gate.js'
 import { readCartToken } from '../../lib/cart_cookie.js'
 
 const filterSchema = z.object({
   category: z.string().trim().optional(),
 })
 
-export class StoresController extends ApplicationController {
-  async index() {
-    const addresses = new Map<string, string>()
-    for await (const store of Store.all()) {
-      addresses.set(store.id, store.lookup.slug)
-    }
+const storeLookup = z.object({ slug: z.string() })
 
-    const summaries = await StoreListing.order('id', 'asc')
+export class StoresController extends StorefrontController {
+  async index() {
+    const summaries = await StoreListing.where({
+      productCount: { gt: 0 },
+    })
+      .order('createdAt', 'desc')
+      .order('id', 'desc')
+      .limit(50)
+    const records =
+      summaries.length === 0
+        ? []
+        : await RegisteredObject.where({
+            objectClass: Store.name,
+            state: 'ready',
+            uuid: summaries.map(({ objectId }) => objectId),
+          })
+    const addresses = new Map(
+      records.map(({ uuid, lookup }) => {
+        const { slug } = storeLookup.parse(JSON.parse(lookup))
+        return [uuid, slug]
+      }),
+    )
     const listings = summaries.flatMap((listing) => {
       const slug = addresses.get(listing.objectId)
       return slug === undefined ? [] : [{ listing, slug }]
     })
 
+    this.c.header('Cache-Control', 'no-store')
+
     return this.render(StoresIndex, {
       listings,
-      adminOpen: isAdminOpen(this.c.env),
+      signedIn: (await this.findUser()) !== null,
     })
   }
 

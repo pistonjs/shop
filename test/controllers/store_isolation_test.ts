@@ -1,14 +1,10 @@
-import { env } from 'cloudflare:workers'
-import { afterEach, expect, test } from 'vitest'
+import { expect, test } from 'vitest'
 import { createStore } from '../support/store_helper.js'
-
-afterEach(() => {
-  delete env.ADMIN_OPEN
-})
+import { signInAsOwner } from '../support/store_access.js'
 
 test('public and admin routes reject records owned by another store', async () => {
-  env.ADMIN_OPEN = 'true'
   const quarrel = await createStore({ slug: 'quarrel' })
+  const admin = await signInAsOwner(quarrel)
   const selvedge = await createStore({ slug: 'selvedge' })
 
   const local = await runInObject(Store, quarrel.id, async () => {
@@ -67,7 +63,10 @@ test('public and admin routes reject records owned by another store', async () =
     `${foreignAdminProduct}/edit`,
     `${foreignAdminCategory}/edit`,
   ]) {
-    expect((await request.get(path)).status, path).toBe(404)
+    expect(
+      (await (path.startsWith('/admin/') ? admin : request).get(path)).status,
+      path,
+    ).toBe(404)
   }
 
   for (const [path, body, options] of [
@@ -87,10 +86,19 @@ test('public and admin routes reject records owned by another store', async () =
       localCookie,
     ],
   ] as const) {
-    expect((await request.post(path, body, options)).status, path).toBe(404)
+    expect(
+      (
+        await (path.startsWith('/admin/') ? admin : request).post(
+          path,
+          body,
+          options,
+        )
+      ).status,
+      path,
+    ).toBe(404)
   }
 
-  const create = await request.json.post('/admin/quarrel/products', {
+  const create = await admin.json.post('/admin/quarrel/products', {
     name: 'Tile',
     slug: 'tile',
     categoryId: foreign.categoryId,
@@ -106,7 +114,7 @@ test('public and admin routes reject records owned by another store', async () =
   })
   await assertInvalid(create, 'categoryId', 'Does not exist')
 
-  const update = await request.json.patch(
+  const update = await admin.json.patch(
     `/admin/quarrel/products/${local.productId}`,
     { categoryId: foreign.categoryId },
   )

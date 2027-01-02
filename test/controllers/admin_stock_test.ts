@@ -1,14 +1,10 @@
-import { env } from 'cloudflare:workers'
-import { afterEach, expect, test } from 'vitest'
+import { expect, test } from 'vitest'
 import { createStore } from '../support/store_helper.js'
-
-afterEach(() => {
-  delete env.ADMIN_OPEN
-})
+import { signInAsOwner } from '../support/store_access.js'
 
 test('saving an earlier stock edit applies only the difference after a sale', async () => {
-  env.ADMIN_OPEN = 'true'
   const store = await createStore({ slug: 'quarrel' })
+  const admin = await signInAsOwner(store)
   const { productId, price, cartToken } = await runInObject(
     Store,
     store.id,
@@ -26,7 +22,7 @@ test('saving an earlier stock edit applies only the difference after a sale', as
 
   const editPath = `/admin/quarrel/products/${productId}/edit`
   const updatePath = `/admin/quarrel/products/${productId}`
-  const edit = await request.get(editPath, { stockBefore: 999 })
+  const edit = await admin.get(editPath, { stockBefore: 999 })
   expect(edit.status).toBe(200)
   expect(await edit.text()).toContain('name="stockBefore" value="10"')
 
@@ -43,7 +39,7 @@ test('saving an earlier stock edit applies only the difference after a sale', as
   )
   expect(checkout.status).toBe(303)
 
-  const unchanged = await request.post(updatePath, {
+  const unchanged = await admin.post(updatePath, {
     _method: 'PATCH',
     stockBefore: 10,
     stock: 10,
@@ -58,7 +54,7 @@ test('saving an earlier stock edit applies only the difference after a sale', as
     ),
   ).toBe(9)
 
-  const conflict = await request.post(updatePath, {
+  const conflict = await admin.post(updatePath, {
     _method: 'PATCH',
     stockBefore: 10,
     stock: 0,
@@ -79,7 +75,7 @@ test('saving an earlier stock edit applies only the difference after a sale', as
     }),
   ).toMatchObject({ stock: 9, name: 'Renamed tile' })
 
-  const adjustment = await request.post(updatePath, {
+  const adjustment = await admin.post(updatePath, {
     _method: 'PATCH',
     stockBefore: 9,
     stock: 12,
@@ -95,8 +91,8 @@ test('saving an earlier stock edit applies only the difference after a sale', as
 })
 
 test('packing from an earlier read cannot reopen a cancelled order', async () => {
-  env.ADMIN_OPEN = 'true'
   const store = await createStore({ slug: 'quarrel' })
+  const admin = await signInAsOwner(store)
   const { orderId, productId } = await runInObject(
     Store,
     store.id,
@@ -114,17 +110,17 @@ test('packing from an earlier read cannot reopen a cancelled order', async () =>
 
   const path = `/admin/quarrel/orders/${orderId}`
   // Open the order page before cancellation, then cancel, then submit the stale form.
-  const page = await request.get(path)
+  const page = await admin.get(path)
   expect(page.status).toBe(200)
   expect(await page.text()).toContain('Update status')
 
-  const cancelled = await request.post(path, {
+  const cancelled = await admin.post(path, {
     _method: 'PATCH',
     status: 'cancelled',
   })
   assertRedirect(cancelled, path, 303)
 
-  const packing = await request.post(path, {
+  const packing = await admin.post(path, {
     _method: 'PATCH',
     status: 'packed',
   })
@@ -150,8 +146,8 @@ test('packing from an earlier read cannot reopen a cancelled order', async () =>
   })
   const secondPath = `/admin/quarrel/orders/${second.orderId}`
   const [packRes, cancelRes] = await Promise.all([
-    request.post(secondPath, { _method: 'PATCH', status: 'packed' }),
-    request.post(secondPath, { _method: 'PATCH', status: 'cancelled' }),
+    admin.post(secondPath, { _method: 'PATCH', status: 'packed' }),
+    admin.post(secondPath, { _method: 'PATCH', status: 'cancelled' }),
   ])
   await packRes.text()
   await cancelRes.text()
@@ -166,8 +162,8 @@ test('packing from an earlier read cannot reopen a cancelled order', async () =>
 })
 
 test('an invalid product change does not commit its stock adjustment', async () => {
-  env.ADMIN_OPEN = 'true'
   const store = await createStore({ slug: 'quarrel' })
+  const admin = await signInAsOwner(store)
   const { productId, otherSlug } = await runInObject(
     Store,
     store.id,
@@ -178,7 +174,7 @@ test('an invalid product change does not commit its stock adjustment', async () 
     },
   )
 
-  const response = await request.post(`/admin/quarrel/products/${productId}`, {
+  const response = await admin.post(`/admin/quarrel/products/${productId}`, {
     _method: 'PATCH',
     slug: otherSlug,
     stockBefore: 10,
@@ -197,8 +193,8 @@ test('an invalid product change does not commit its stock adjustment', async () 
 })
 
 test('stock returned above the former maximum remains editable', async () => {
-  env.ADMIN_OPEN = 'true'
   const store = await createStore({ slug: 'quarrel' })
+  const admin = await signInAsOwner(store)
   const { productId, orderId } = await runInObject(
     Store,
     store.id,
@@ -215,7 +211,7 @@ test('stock returned above the former maximum remains editable', async () => {
   )
 
   const orderPath = `/admin/quarrel/orders/${orderId}`
-  const cancel = await request.post(orderPath, {
+  const cancel = await admin.post(orderPath, {
     _method: 'PATCH',
     status: 'cancelled',
   })
@@ -229,7 +225,7 @@ test('stock returned above the former maximum remains editable', async () => {
   ).toBe(1_000_002)
 
   const productPath = `/admin/quarrel/products/${productId}`
-  const update = await request.post(productPath, {
+  const update = await admin.post(productPath, {
     _method: 'PATCH',
     stockBefore: 1_000_002,
     stock: 1_000_001,

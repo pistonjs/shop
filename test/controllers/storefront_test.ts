@@ -1,8 +1,8 @@
-import { env } from 'cloudflare:workers'
 import { expect, test } from 'vitest'
 import { createStore } from '../support/store_helper.js'
+import { signInAsOwner } from '../support/store_access.js'
 
-test('GET / lists stores with links and hides admin links when ADMIN_OPEN is unset', async () => {
+test('GET / lists active stores and offers sign-in to visitors', async () => {
   const quarrel = await createStore({
     name: 'Quarrel',
     slug: 'quarrel',
@@ -28,26 +28,7 @@ test('GET / lists stores with links and hides admin links when ADMIN_OPEN is uns
   expect(page).toContain('href="/stores/quarrel"')
   expect(page).toContain('<svg')
   expect(page).not.toContain('/admin/quarrel')
-})
-
-test('the home page names each store in its admin link', async () => {
-  const quarrel = await createStore({ name: 'Quarrel', slug: 'quarrel' })
-  const selvedge = await createStore({ name: 'Selvedge', slug: 'selvedge' })
-  for (const store of [quarrel, selvedge]) {
-    await runInObject(Store, store.id, () => PublishListingJob.later())
-  }
-  await runJobs()
-
-  env.ADMIN_OPEN = 'true'
-  try {
-    const response = await request.get('/')
-    expect(response.status).toBe(200)
-    const page = await response.text()
-    expect(page).toContain('href="/admin/quarrel">Manage Quarrel</a>')
-    expect(page).toContain('href="/admin/selvedge">Manage Selvedge</a>')
-  } finally {
-    delete env.ADMIN_OPEN
-  }
+  expect(page).toContain('href="/sign-in">Sign in</a>')
 })
 
 test('storefront shows active products, formats prices and filters by category link', async () => {
@@ -145,63 +126,43 @@ test('product page renders escaped text, repeating pattern and out-of-stock stat
   expect(page).not.toContain('Add to cart')
 })
 
-test('only the platform home links to the admin when it is open', async () => {
-  env.ADMIN_OPEN = 'true'
-  try {
-    const store = await createStore({ slug: 'quarrel' })
-    const productSlug = await runInObject(Store, store.id, async () => {
-      const product = await ProductFactory.create()
-      await PublishListingJob.later()
-      return product.slug
-    })
-    await runJobs()
+test('the signed-in home page links to the account and offers sign-out', async () => {
+  const admin = await signInAsOwner(await createStore({ slug: 'quarrel' }))
+  const response = await admin.get('/')
+  const page = await response.text()
 
-    const home = await request.get('/')
-    expect(await home.text()).toContain('href="/admin/quarrel"')
-
-    for (const path of [
-      '/stores/quarrel',
-      `/stores/quarrel/products/${productSlug}`,
-      '/stores/quarrel/cart',
-      '/stores/quarrel/checkout',
-    ]) {
-      const response = await request.get(path)
-      expect(response.status).toBe(200)
-      expect(await response.text()).not.toContain('href="/admin/')
-    }
-  } finally {
-    delete env.ADMIN_OPEN
-  }
+  expect(response.status).toBe(200)
+  expect(page).toContain('href="/account">Your stores</a>')
+  expect(page).toContain('Sign out')
+  expect(page).not.toContain('href="/admin/')
 })
 
 test('the home page uses the new address before the settings job runs', async () => {
   const store = await createStore({ slug: 'quarrel', name: 'Quarrel' })
   await createStore({ slug: 'unlisted' })
-  await runInObject(Store, store.id, () => PublishListingJob.later())
+  await runInObject(Store, store.id, async () => {
+    await ProductFactory.create({ status: 'active' })
+    await PublishListingJob.later()
+  })
   await runJobs()
 
-  env.ADMIN_OPEN = 'true'
-  try {
-    const response = await request.patch('/admin/quarrel/settings', {
-      slug: 'quarrel-studio',
-      name: 'Quarrel Studio',
-      tagline: store.tagline,
-      currency: store.currency,
-      accentColor: store.accentColor,
-    })
-    assertRedirect(response, '/admin/quarrel-studio/settings', 303)
-    assertEnqueued(PublishListingJob)
+  const admin = await signInAsOwner(store)
+  const response = await admin.patch('/admin/quarrel/settings', {
+    slug: 'quarrel-studio',
+    name: 'Quarrel Studio',
+    tagline: store.tagline,
+    currency: store.currency,
+    accentColor: store.accentColor,
+  })
+  assertRedirect(response, '/admin/quarrel-studio/settings', 303)
+  assertEnqueued(PublishListingJob)
 
-    const home = await request.get('/')
-    expect(home.status).toBe(200)
-    const page = await home.text()
-    expect(page).toContain('href="/stores/quarrel-studio"')
-    expect(page).toContain('href="/admin/quarrel-studio">Manage Quarrel</a>')
-    expect(page).not.toContain('href="/stores/quarrel"')
-    expect(page).not.toContain('href="/stores/unlisted"')
-  } finally {
-    delete env.ADMIN_OPEN
-  }
+  const home = await request.get('/')
+  expect(home.status).toBe(200)
+  const page = await home.text()
+  expect(page).toContain('href="/stores/quarrel-studio"')
+  expect(page).not.toContain('href="/stores/quarrel"')
+  expect(page).not.toContain('href="/stores/unlisted"')
 })
 
 test('the home page finds listings after the first page of the registry', async () => {
@@ -216,7 +177,10 @@ test('the home page finds listings after the first page of the registry', async 
     })
   }
   const store = await createStore({ slug: 'listed' })
-  await runInObject(Store, store.id, () => PublishListingJob.later())
+  await runInObject(Store, store.id, async () => {
+    await ProductFactory.create({ status: 'active' })
+    await PublishListingJob.later()
+  })
   await runJobs()
 
   const home = await request.get('/')
@@ -224,4 +188,33 @@ test('the home page finds listings after the first page of the registry', async 
   const page = await home.text()
   expect(page).toContain('href="/stores/listed"')
   expect(page).not.toContain('href="/stores/unlisted-')
+})
+
+test('the home page lists the newest 50 active listings and skips a missing store', async () => {
+  for (let index = 0; index < 53; index++) {
+    const slug = `listed-${index}`
+    const uuid = crypto.randomUUID()
+    const state = index === 51 ? 'deleting' : 'ready'
+    await RegisteredObject.create({
+      objectClass: 'Store',
+      uuid,
+      lookup: JSON.stringify({ slug }),
+      lookupKey: JSON.stringify(['Store', [['slug', slug]]]),
+      state,
+    })
+    await StoreListingFactory.create({
+      objectId: uuid,
+      productCount: index === 52 ? 0 : 1,
+    })
+  }
+
+  const page = await (await request.get('/')).text()
+  expect(page).toContain('href="/stores/listed-50"')
+  expect(page).toContain('href="/stores/listed-2"')
+  expect(page.indexOf('href="/stores/listed-50"')).toBeLessThan(
+    page.indexOf('href="/stores/listed-2"'),
+  )
+  for (const index of [0, 1, 51, 52]) {
+    expect(page).not.toContain(`href="/stores/listed-${index}"`)
+  }
 })

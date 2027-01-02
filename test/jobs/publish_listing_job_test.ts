@@ -1,10 +1,6 @@
-import { env } from 'cloudflare:workers'
-import { afterEach, expect, test, vi } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { createStore } from '../support/store_helper.js'
-
-afterEach(() => {
-  delete env.ADMIN_OPEN
-})
+import { signInAsOwner } from '../support/store_access.js'
 
 test('PublishListingJob upserts StoreListing with settings, count and three sample patterns', async () => {
   const store = await createStore({
@@ -68,8 +64,8 @@ test('PublishListingJob upserts StoreListing with settings, count and three samp
     'scallop',
   ])
 
-  env.ADMIN_OPEN = 'true'
-  const archived = await request.post(
+  const admin = await signInAsOwner(store)
+  const archived = await admin.post(
     `/admin/quarrel/products/${firstId}/archive`,
     {},
   )
@@ -99,7 +95,10 @@ test.each([true, false])(
     const second = await createStore({ slug: 'selvedge', name: 'Selvedge' })
 
     for (const store of [first, second]) {
-      await runInObject(Store, store.id, () => PublishListingJob.later())
+      await runInObject(Store, store.id, async () => {
+        await ProductFactory.create({ status: 'active' })
+        await PublishListingJob.later()
+      })
     }
     await runJobs()
 

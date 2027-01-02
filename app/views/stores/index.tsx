@@ -2,10 +2,10 @@ import { storeTheme } from '../../../lib/color.js'
 
 export function StoresIndex({
   listings,
-  adminOpen,
+  signedIn,
 }: {
   listings: readonly { listing: StoreListing; slug: string }[]
-  adminOpen: boolean
+  signedIn: boolean
 }) {
   return (
     <>
@@ -15,7 +15,9 @@ export function StoresIndex({
           <a class="brand-link" href="/">
             Piston shop
           </a>
-          <span class="muted">Demo storefront platform</span>
+          <nav class="header-nav" aria-label="Account">
+            <AccountLinks signedIn={signedIn} />
+          </nav>
         </div>
       </header>
       <main id="main-content" class="container page-main">
@@ -31,7 +33,7 @@ export function StoresIndex({
           <div class="empty-state">
             <h2>No stores yet</h2>
             <p class="muted">
-              Run the database seeds to create the sample stores and products.
+              Stores appear here when they have an active product.
             </p>
           </div>
         ) : (
@@ -75,11 +77,6 @@ export function StoresIndex({
                       >
                         Open {listing.name}
                       </a>
-                      {adminOpen && (
-                        <a href={pathTo(AdminOrdersController, 'index', slug)}>
-                          Manage {listing.name}
-                        </a>
-                      )}
                     </div>
                   </div>
                 </article>

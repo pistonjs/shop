@@ -1,0 +1,34 @@
+export class SessionsController extends ApplicationController {
+  static skipBefore: Before<SessionsController> = [
+    [AuthenticatedController.requireUser, { only: ['new', 'create'] }],
+  ]
+
+  static before: Before<SessionsController> = [
+    [AuthenticatedController.limitAttempts, { only: ['create'] }],
+  ]
+
+  new() {
+    return this.render(SignInPage, {
+      form: this.form(SignInForm),
+      returnTo: this.returnTo,
+    })
+  }
+
+  async create() {
+    const { email, password } = await this.params.parse(SignInForm)
+    const user = await User.authenticateBy({ email, password })
+
+    if (!user)
+      throw new InvalidInput({ base: ['The email or password is wrong.'] })
+
+    await Session.start(user, this.cookies)
+
+    return this.redirect(this.returnTo)
+  }
+
+  async destroy() {
+    await this.session.end(this.cookies)
+
+    return this.redirect('/sign-in')
+  }
+}

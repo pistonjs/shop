@@ -21,13 +21,12 @@ const PERMITTED_FIELDS = [
   'patternRotation',
 ] as const
 
-export class AdminProductsController extends ApplicationController {
+export class AdminProductsController extends AdminController {
   async index() {
     const products = await Product.order('id', 'desc').include('category')
 
     return this.render(AdminProductsIndex, {
-      store: await StoreProfile.current(),
-      slug: this.params.store,
+      ...(await this.adminPage()),
       products,
     })
   }
@@ -36,8 +35,7 @@ export class AdminProductsController extends ApplicationController {
     const categories = await Category.order('name', 'asc')
 
     return this.render(AdminProductsNew, {
-      store: await StoreProfile.current(),
-      slug: this.params.store,
+      ...(await this.adminPage()),
       categories,
       form: this.form(Product),
     })
@@ -163,8 +161,7 @@ export class AdminProductsController extends ApplicationController {
     return this.render(
       AdminProductsEdit,
       {
-        store: await StoreProfile.current(),
-        slug: this.params.store,
+        ...(await this.adminPage()),
         product,
         categories,
         form: this.form(product, error),

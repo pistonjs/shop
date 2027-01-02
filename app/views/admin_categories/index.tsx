@@ -1,14 +1,16 @@
 export function AdminCategoriesIndex({
   store,
   slug,
+  isOwner,
   categories,
 }: {
   store: StoreProfile
   slug: string
+  isOwner: boolean
   categories: readonly (Category & { products: readonly Product[] })[]
 }) {
   return (
-    <AdminShell store={store} slug={slug} active="categories">
+    <AdminShell store={store} slug={slug} isOwner={isOwner} active="categories">
       <title>Categories | {store.name} admin</title>
 
       <div class="admin-header-bar">

@@ -3,14 +3,16 @@ import { formatPrice } from '../../../lib/money.js'
 export function AdminProductsIndex({
   store,
   slug,
+  isOwner,
   products,
 }: {
   store: StoreProfile
   slug: string
+  isOwner: boolean
   products: readonly (Product & { category: Category | null })[]
 }) {
   return (
-    <AdminShell store={store} slug={slug} active="products">
+    <AdminShell store={store} slug={slug} isOwner={isOwner} active="products">
       <title>Products | {store.name} admin</title>
 
       <div class="admin-header-bar">
@@ -27,7 +29,7 @@ export function AdminProductsIndex({
         <div class="empty-state">
           <h2>No products yet</h2>
           <p class="muted">
-            Create your first product with a repeating pattern swatch.
+            Your store appears on the home page once it has an active product.
           </p>
           <p>
             <a

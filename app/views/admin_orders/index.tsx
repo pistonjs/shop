@@ -3,14 +3,16 @@ import { formatPrice } from '../../../lib/money.js'
 export function AdminOrdersIndex({
   store,
   slug,
+  isOwner,
   orders,
 }: {
   store: StoreProfile
   slug: string
+  isOwner: boolean
   orders: readonly (Order & { items: readonly OrderItem[] })[]
 }) {
   return (
-    <AdminShell store={store} slug={slug} active="orders">
+    <AdminShell store={store} slug={slug} isOwner={isOwner} active="orders">
       <title>Orders | {store.name} admin</title>
 
       <div class="admin-header-bar">

@@ -1,16 +1,18 @@
 export function AdminProductsNew({
   store,
   slug,
+  isOwner,
   categories,
   form,
 }: {
   store: StoreProfile
   slug: string
+  isOwner: boolean
   categories: readonly Category[]
   form: Form<Product>
 }) {
   return (
-    <AdminShell store={store} slug={slug} active="products">
+    <AdminShell store={store} slug={slug} isOwner={isOwner} active="products">
       <title>New product | {store.name} admin</title>
 
       <h1>New product</h1>
