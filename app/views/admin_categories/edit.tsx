@@ -1,16 +1,18 @@
 export function AdminCategoriesEdit({
   store,
   slug,
+  isOwner,
   category,
   form,
 }: {
   store: StoreProfile
   slug: string
+  isOwner: boolean
   category: Category
   form: Form<Category>
 }) {
   return (
-    <AdminShell store={store} slug={slug} active="categories">
+    <AdminShell store={store} slug={slug} isOwner={isOwner} active="categories">
       <title>
         Edit {category.name} | {store.name} admin
       </title>

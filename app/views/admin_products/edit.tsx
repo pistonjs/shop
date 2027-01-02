@@ -1,6 +1,7 @@
 export function AdminProductsEdit({
   store,
   slug,
+  isOwner,
   product,
   categories,
   form,
@@ -9,6 +10,7 @@ export function AdminProductsEdit({
 }: {
   store: StoreProfile
   slug: string
+  isOwner: boolean
   product: Product
   categories: readonly Category[]
   form: Form<Product>
@@ -16,7 +18,7 @@ export function AdminProductsEdit({
   stockConflict?: boolean | undefined
 }) {
   return (
-    <AdminShell store={store} slug={slug} active="products">
+    <AdminShell store={store} slug={slug} isOwner={isOwner} active="products">
       <title>
         Edit {product.name} | {store.name} admin
       </title>

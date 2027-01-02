@@ -1,18 +1,16 @@
-export class AdminCategoriesController extends ApplicationController {
+export class AdminCategoriesController extends AdminController {
   async index() {
     const categories = await Category.order('name', 'asc').include('products')
 
     return this.render(AdminCategoriesIndex, {
-      store: await StoreProfile.current(),
-      slug: this.params.store,
+      ...(await this.adminPage()),
       categories,
     })
   }
 
   async new() {
     return this.render(AdminCategoriesNew, {
-      store: await StoreProfile.current(),
-      slug: this.params.store,
+      ...(await this.adminPage()),
       form: this.form(Category),
     })
   }
@@ -30,8 +28,7 @@ export class AdminCategoriesController extends ApplicationController {
     const category = await Category.find(this.params.id)
 
     return this.render(AdminCategoriesEdit, {
-      store: await StoreProfile.current(),
-      slug: this.params.store,
+      ...(await this.adminPage()),
       category,
       form: this.form(category),
     })

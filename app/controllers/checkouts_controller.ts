@@ -1,6 +1,6 @@
 import { clearCartToken, readCartToken } from '../../lib/cart_cookie.js'
 
-export class CheckoutsController extends ApplicationController {
+export class CheckoutsController extends StorefrontController {
   async new() {
     const store = await StoreProfile.current()
     const cart = await Cart.loadOpen(readCartToken(this.c, Store.current().id))

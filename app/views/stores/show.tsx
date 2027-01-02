@@ -71,7 +71,11 @@ export function StoresShow({
 
       {products.length === 0 ? (
         <div class="empty-state">
-          <h2>No products in this selection</h2>
+          <h2>
+            {activeCategory
+              ? 'No products in this selection'
+              : 'No products yet'}
+          </h2>
           <p class="muted">
             {activeCategory
               ? `There are no active products in ${activeCategory.name} right now.`

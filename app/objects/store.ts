@@ -30,6 +30,19 @@ export class Store extends ApplicationObject {
     OrderItem,
   ]
 
+  async initialize(name: string): Promise<void> {
+    await StoreProfile.create({
+      name,
+      tagline: `Welcome to ${name}.`,
+      currency: 'USD',
+      accentColor: '#1d4e4f',
+    })
+  }
+
+  async profileName(): Promise<string | null> {
+    return (await StoreProfile.first())?.name ?? null
+  }
+
   async listingSnapshot(): Promise<StoreListingSnapshot | null> {
     return this.transaction(async () => {
       const profile = await StoreProfile.first()

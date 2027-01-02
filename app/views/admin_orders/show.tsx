@@ -4,18 +4,20 @@ import { ORDER_STATUSES } from '../../../lib/validation.js'
 export function AdminOrdersShow({
   store,
   slug,
+  isOwner,
   order,
   items,
   errorMessage,
 }: {
   store: StoreProfile
   slug: string
+  isOwner: boolean
   order: Order
   items: readonly OrderItem[]
   errorMessage?: string
 }) {
   return (
-    <AdminShell store={store} slug={slug} active="orders">
+    <AdminShell store={store} slug={slug} isOwner={isOwner} active="orders">
       <title>
         Order {order.orderNumber} | {store.name} admin
       </title>

@@ -1,15 +1,14 @@
 import * as z from 'zod'
 import { orderStatusSchema } from '../../lib/validation.js'
 
-export class AdminOrdersController extends ApplicationController {
+export class AdminOrdersController extends AdminController {
   async index() {
     const orders = await Order.order('createdAt', 'desc')
       .order('id', 'desc')
       .include('items')
 
     return this.render(AdminOrdersIndex, {
-      store: await StoreProfile.current(),
-      slug: this.params.store,
+      ...(await this.adminPage()),
       orders,
     })
   }
@@ -18,8 +17,7 @@ export class AdminOrdersController extends ApplicationController {
     const order = await Order.include('items').find(this.params.id)
 
     return this.render(AdminOrdersShow, {
-      store: await StoreProfile.current(),
-      slug: this.params.store,
+      ...(await this.adminPage()),
       order,
       items: order.items,
     })
@@ -39,8 +37,7 @@ export class AdminOrdersController extends ApplicationController {
       return this.render(
         AdminOrdersShow,
         {
-          store: await StoreProfile.current(),
-          slug: this.params.store,
+          ...(await this.adminPage()),
           order: cancelled,
           items: cancelled.items,
           errorMessage:

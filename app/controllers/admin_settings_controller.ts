@@ -1,12 +1,14 @@
-export class AdminSettingsController extends ApplicationController {
+export class AdminSettingsController extends AdminController {
+  static override ownerOnly = true
+
   async edit() {
-    const store = await StoreProfile.current()
-    const { store: slug } = this.params
+    const page = await this.adminPage()
 
     return this.render(AdminSettingsEdit, {
-      store,
-      slug,
-      form: this.form(new StoreSettingsForm({ ...store.toJSON(), slug })),
+      ...page,
+      form: this.form(
+        new StoreSettingsForm({ ...page.store.toJSON(), slug: page.slug }),
+      ),
     })
   }
 

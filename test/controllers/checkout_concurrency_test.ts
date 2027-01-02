@@ -1,5 +1,4 @@
-import { env } from 'cloudflare:workers'
-import { afterEach, expect, test } from 'vitest'
+import { expect, test } from 'vitest'
 import { createStore, type TestStore } from '../support/store_helper.js'
 
 const buyer = {
@@ -7,10 +6,7 @@ const buyer = {
   customerEmail: 'buyer@example.com',
   shippingAddress: '10 Sample Lane',
 }
-
-afterEach(() => {
-  delete env.ADMIN_OPEN
-})
+import { signInAsOwner } from '../support/store_access.js'
 
 test('duplicate checkout submissions return the same order and decrement stock once', async () => {
   const store = await createStore({ slug: 'quarrel' })
@@ -106,8 +102,8 @@ test('concurrent checkouts number orders independently in each store', async () 
 })
 
 test('a 121-item cart can be checked out, viewed and cancelled twice without duplicating stock', async () => {
-  env.ADMIN_OPEN = 'true'
   const store = await createStore({ slug: 'quarrel' })
+  const admin = await signInAsOwner(store)
   const { cartToken, totalPrice } = await runInObject(
     Store,
     store.id,
@@ -155,7 +151,7 @@ test('a 121-item cart can be checked out, viewed and cancelled twice without dup
   ).toBe(200)
 
   const cancel = () =>
-    request.post(`/admin/quarrel/orders/${placed.orderId}`, {
+    admin.post(`/admin/quarrel/orders/${placed.orderId}`, {
       _method: 'PATCH',
       status: 'cancelled',
     })

@@ -1,6 +1,6 @@
 import { readCartToken } from '../../lib/cart_cookie.js'
 
-export class CartsController extends ApplicationController {
+export class CartsController extends StorefrontController {
   async show() {
     const slug = this.params.slug
     const store = await StoreProfile.current()

@@ -6,26 +6,31 @@ A multi-store demo shop built with [Piston](https://github.com/pistonjs/piston),
 
 - **One Durable Object per store** (`/stores/:slug`, `/admin/:store`): each store is a registered `Store` Durable Object with its own SQLite database holding `StoreProfile`, `Category`, `Product`, `Cart`, `CartItem`, `Order` and `OrderItem`. Storefront and admin routes run inside the store object through `r.inside`.
 - **Two themed stores on one platform** (`/`): **Quarrel** (ceramic floor and wall tiles, priced in EUR) and **Selvedge** (printed cotton by the metre, priced in GBP). Each store sets its own accent colour with WCAG AA button and link contrast.
-- **D1 home page index**: D1 holds the object registry and `StoreListing` summaries. The home page reads only D1. The admin queues `PublishListingJob` after a product or store settings change. Category changes leave the summary alone. The job runs inside the store and updates its D1 summary. Stock changes from checkout and cancellation leave the summary alone because it shows active product counts and patterns.
+- **D1 home page index**: D1 holds accounts, sessions, memberships, invitations, the object registry and `StoreListing` summaries. The home page reads only D1. The admin queues `PublishListingJob` after a product or store settings change. Category changes leave the summary alone. The job runs inside the store and updates its D1 summary. Stock changes from checkout and cancellation leave the summary alone because it shows active product counts and patterns.
 - **Server-rendered inline SVG patterns**: nine seamless geometric motifs (`quarrel`, `checker`, `herringbone`, `stripe`, `scallop`, `lattice`, `terrazzo`, `quarter_arc`, `star_cross`) rendered from validated product settings with no photographs.
 - **Per-store cookie carts**: unguessable cart tokens stored in `HttpOnly`, `SameSite=Lax` cookies keyed by the store's object ID, isolated between visitors and between stores, and preserved if the store changes its URL slug.
 - **Atomic object checkout**: `CheckoutForm` (`ApplicationForm`) validation, copied order line items, an unguessable order page (`/stores/:slug/orders/:token`) and one order per cart. `Order.place` creates the order and lowers stock in one SQLite transaction. A repeated submission with the same cart returns its existing order. If the total or currency changes before the visitor orders, checkout shows the new total and asks again.
-- **Local-only admin** (`/admin/:store`): order management (cancelling returns stock in one transaction inside the store object), product creation, editing, pattern preview and archiving, categories, and store settings (including renaming the store's URL slug in the registry). Piston has no sign-in yet. The admin opens automatically in `piston dev` and defaults to `404` in builds and tests. The `ADMIN_OPEN` Worker binding can override that default.
+- **Store accounts** (`/account`): sign up to create up to three stores and manage the stores you own or work on. Owners manage store settings and members. Staff manage products, categories and orders. Shoppers can browse and check out without an account.
+- **Staff invitations** (`/admin/:store/members`): an owner creates a link and sends it to the invited person. The link opens `/invitations/:token`, which shows the store, role and invited email. The visitor can sign in or sign up and return to the same page to accept. The invitation expires seven days after creation. Only the invited email can accept it, and only once. Owners can cancel open invitations and remove staff.
+- **Store admin** (`/admin/:store`): each request checks membership by the store's object ID. Renaming the store's address keeps its members and carts. A new storefront works right away and appears on the home page after its first active product.
 - **Workers-runtime tests**: Vitest tests with `runInObject`, job helpers and factories running inside workerd against local D1 and Durable Object migrations.
+
+Store creation reserves the requested address, adds the owner and sets up the storefront. If setup fails, the shop removes the store and frees the address. If the Worker stops before writing the profile, the unfinished address may stay reserved. The account page skips the unfinished store.
 
 ## Running locally
 
 ```sh
 pnpm install --frozen-lockfile
+printf 'SECRET_KEY=%s\n' "$(openssl rand -hex 32)" > .dev.vars
 pnpm db:reset
 pnpm dev
 ```
 
-The seed script calls each store's `seed` instance method to import its sample catalog and historical orders and publish its listing. Running the script again fills in missing stores or listings and leaves complete stores as they are. The seeds run only locally because `piston db seed <environment>` cannot call Durable Objects.
+Create `.dev.vars` once per checkout and keep it private. The seed script sets up the sample stores and creates `owner@example.com`, the owner of both stores, and `staff@example.com`, a staff member of Quarrel. It prints a random password for each account when it creates it. `pnpm db:seed` fills in missing sample data and keeps existing accounts and passwords. The seeds run locally because `piston db seed <environment>` cannot call Durable Objects.
 
-Open `/` for the list of stores, `/stores/quarrel` or `/stores/selvedge` for a storefront, and `/admin/quarrel` or `/admin/selvedge` for the local admin.
+Open `/` for the list of stores, `/stores/quarrel` or `/stores/selvedge` for a storefront, and `/admin/quarrel` or `/admin/selvedge` to sign in and manage a sample store. Open `/account` to see all your stores.
 
-To verify everything:
+Run the project checks with these commands.
 
 ```sh
 pnpm format:check

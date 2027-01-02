@@ -683,13 +683,6 @@ th {
 }
 
 /* Admin dense layout */
-.admin-banner {
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
-  font-size: 0.875rem;
-  color: var(--muted);
-  padding: 0.55rem 0;
-}
 
 .admin-header-bar {
   display: flex;

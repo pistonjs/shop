@@ -1,6 +1,6 @@
 import { readCartToken } from '../../lib/cart_cookie.js'
 
-export class OrdersController extends ApplicationController {
+export class OrdersController extends StorefrontController {
   async show() {
     this.c.header('Cache-Control', 'private, no-store')
     this.c.header('Referrer-Policy', 'no-referrer')

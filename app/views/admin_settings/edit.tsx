@@ -4,10 +4,12 @@ import { CURRENCIES } from '../../../lib/validation.js'
 export function AdminSettingsEdit({
   store,
   slug,
+  isOwner,
   form,
 }: {
   store: StoreProfile
   slug: string
+  isOwner: boolean
   form: Form<StoreSettingsForm>
 }) {
   const {
@@ -18,7 +20,7 @@ export function AdminSettingsEdit({
   const ratio = contrastRatio(accent, ink).toFixed(1)
 
   return (
-    <AdminShell store={store} slug={slug} active="settings">
+    <AdminShell store={store} slug={slug} isOwner={isOwner} active="settings">
       <title>Store settings | {store.name} admin</title>
 
       <h1>Store settings</h1>
