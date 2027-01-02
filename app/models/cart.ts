@@ -1,4 +1,5 @@
 import { sql } from 'drizzle-orm'
+import { cartLifetime } from '../../lib/cart_cookie.js'
 
 export interface LoadedCart {
   readonly items: readonly {
@@ -11,7 +12,6 @@ export interface LoadedCart {
 }
 
 const EMPTY_CART: LoadedCart = { items: [], itemCount: 0, subtotal: 0 }
-const ABANDONED_CART_TTL_MS = 30 * 24 * 60 * 60 * 1000
 const ABANDONED_CART_BATCH_LIMIT = 20
 
 export class Cart extends ApplicationModel.fields({
@@ -96,20 +96,14 @@ export class Cart extends ApplicationModel.fields({
     })
   }
 
-  // A write to an item does not update its cart, so both dates count.
+  // A browser loses its cart cookie this long after the cart was created.
   private static async pruneAbandoned(): Promise<void> {
-    const cutoff = new Date(Date.now() - ABANDONED_CART_TTL_MS)
-    const staleCarts = await this.where({ updatedAt: { lt: cutoff } })
+    const cutoff = new Date(Date.now() - cartLifetime * 1000)
+    const staleCarts = await this.where({ createdAt: { lt: cutoff } })
       .where(
-        sql`NOT EXISTS (SELECT 1 FROM orders WHERE orders.cart_id = ${Cart.table.id})
-          AND NOT EXISTS (
-            SELECT 1 FROM cart_items
-            WHERE cart_items.cart_id = ${Cart.table.id}
-              AND cart_items.updated_at >= ${cutoff.getTime()}
-          )`,
+        sql`NOT EXISTS (SELECT 1 FROM orders WHERE orders.cart_id = ${Cart.table.id})`,
       )
-      .order('updatedAt', 'asc')
-      .order('id', 'asc')
+      .order('id')
       .limit(ABANDONED_CART_BATCH_LIMIT)
 
     for (const stale of staleCarts) {

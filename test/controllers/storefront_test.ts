@@ -138,7 +138,7 @@ test('the signed-in home page links to the account and offers sign-out', async (
 })
 
 test('the home page uses the new address before the settings job runs', async () => {
-  const store = await createStore({ slug: 'quarrel', name: 'Quarrel' })
+  const store = await createStore({ slug: 'cobalt', name: 'Cobalt' })
   await createStore({ slug: 'unlisted' })
   await runInObject(Store, store.id, async () => {
     await ProductFactory.create({ status: 'active' })
@@ -147,21 +147,21 @@ test('the home page uses the new address before the settings job runs', async ()
   await runJobs()
 
   const admin = await signInAsOwner(store)
-  const response = await admin.patch('/admin/quarrel/settings', {
-    slug: 'quarrel-studio',
-    name: 'Quarrel Studio',
+  const response = await admin.patch('/admin/cobalt/settings', {
+    slug: 'cobalt-studio',
+    name: 'Cobalt Studio',
     tagline: store.tagline,
     currency: store.currency,
     accentColor: store.accentColor,
   })
-  assertRedirect(response, '/admin/quarrel-studio/settings', 303)
+  assertRedirect(response, '/admin/cobalt-studio/settings', 303)
   assertEnqueued(PublishListingJob)
 
   const home = await request.get('/')
   expect(home.status).toBe(200)
   const page = await home.text()
-  expect(page).toContain('href="/stores/quarrel-studio"')
-  expect(page).not.toContain('href="/stores/quarrel"')
+  expect(page).toContain('href="/stores/cobalt-studio"')
+  expect(page).not.toContain('href="/stores/cobalt"')
   expect(page).not.toContain('href="/stores/unlisted"')
 })
 

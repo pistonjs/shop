@@ -18,75 +18,40 @@ test('creates a cart and hides its token from JSON serialization', async () => {
   })
 })
 
-test('creating a new cart prunes at most 20 abandoned carts while keeping ordered and active ones', async () => {
+test('a new cart deletes at most 20 carts whose cookie has expired and keeps the others', async () => {
   const store = await createStore()
 
   await runInObject(Store, store.id, async (object) => {
     const product = await ProductFactory.create({ stock: 99, status: 'active' })
-    const oldTime = Date.now() - 35 * DAY_MS
-    const recentTime = Date.now() - 5 * DAY_MS
-
-    // Create 25 stale abandoned carts with items.
-    for (let i = 0; i < 25; i++) {
-      const stale = await CartFactory.create()
-      const item = await CartItemFactory.create({
-        cartId: stale.id,
-        productId: product.id,
-      })
+    const productId = product.id
+    const createCart = async (ageInDays: number): Promise<Cart> => {
+      const cart = await CartFactory.create()
       object.ctx.storage.sql.exec(
-        'UPDATE carts SET updated_at = ? WHERE id = ?',
-        oldTime + i,
-        stale.id,
+        'UPDATE carts SET created_at = ? WHERE id = ?',
+        Date.now() - ageInDays * DAY_MS,
+        cart.id,
       )
-      object.ctx.storage.sql.exec(
-        'UPDATE cart_items SET updated_at = ? WHERE id = ?',
-        oldTime + i,
-        item.id,
-      )
+      return cart
     }
 
-    // Stale cart that has an order must be kept.
-    const orderedCart = await CartFactory.create()
-    await OrderFactory.create({ cartId: orderedCart.id })
-    object.ctx.storage.sql.exec(
-      'UPDATE carts SET updated_at = ? WHERE id = ?',
-      oldTime,
-      orderedCart.id,
-    )
+    for (let index = 0; index < 25; index++) {
+      const cart = await createCart(31)
+      await CartItemFactory.create({ cartId: cart.id, productId })
+    }
+    const ordered = await createCart(31)
+    await OrderFactory.create({ cartId: ordered.id })
+    const open = await createCart(29)
+    await CartItemFactory.create({ cartId: open.id, productId })
 
-    // Cart whose row is old, but whose item was updated recently, must be kept.
-    const recentItemCart = await CartFactory.create()
-    const recentItem = await CartItemFactory.create({
-      cartId: recentItemCart.id,
-      productId: product.id,
-    })
-    object.ctx.storage.sql.exec(
-      'UPDATE carts SET updated_at = ? WHERE id = ?',
-      oldTime,
-      recentItemCart.id,
-    )
-    object.ctx.storage.sql.exec(
-      'UPDATE cart_items SET updated_at = ? WHERE id = ?',
-      recentTime,
-      recentItem.id,
-    )
+    await Cart.add(productId, 1, open.token)
+    expect(await Cart.count()).toBe(27)
 
-    // Adding to an existing cart does not prune abandoned carts.
-    const existingCart = await CartFactory.create()
-    await Cart.add(product.id, 1, existingCart.token)
-    expect(await Cart.count()).toBe(28)
+    await Cart.add(productId, 1, undefined)
+    expect(await Cart.count()).toBe(8)
 
-    // Creating a new cart prunes at most 20 abandoned carts in the same transaction.
-    const created = await Cart.add(product.id, 1, undefined)
-    expect(await Cart.count()).toBe(9)
-    expect(await Cart.where({ id: created.id }).first()).not.toBeNull()
-    expect(await Cart.where({ id: orderedCart.id }).first()).not.toBeNull()
-    expect(await Cart.where({ id: recentItemCart.id }).first()).not.toBeNull()
-    expect(await Cart.where({ id: existingCart.id }).first()).not.toBeNull()
-
-    // Creating a second new cart prunes the remaining 5 abandoned carts.
-    await Cart.add(product.id, 1, undefined)
-    expect(await Cart.count()).toBe(5)
-    expect(await CartItem.count()).toBe(4)
+    await Cart.add(productId, 1, undefined)
+    expect(await Cart.count()).toBe(4)
+    expect(await Cart.where({ id: [ordered.id, open.id] }).count()).toBe(2)
+    expect(await CartItem.count()).toBe(3)
   })
 })

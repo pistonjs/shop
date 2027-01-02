@@ -8,7 +8,6 @@ import {
 } from '../../lib/sample_stores.js'
 
 const sampleStores = [quarrel, selvedge] as const
-const storeLookupSchema = z.object({ slug: z.string() })
 
 async function findOrCreateStore(slug: string) {
   try {
@@ -21,7 +20,11 @@ async function findOrCreateStore(slug: string) {
     return await Store.create({ slug })
   } catch (error) {
     if (!(error instanceof RecordInvalid)) throw error
-    return await Store.findBy({ slug })
+
+    // Another run created the store. One that is not ready yet needs a retry.
+    return await Store.findBy({ slug }).catch(() => {
+      throw error
+    })
   }
 }
 
@@ -61,38 +64,33 @@ export class SampleStoresJob extends ApplicationJob.args({
    * `piston db seed production` works without calling Durable Objects.
    */
   static async seedAccounts(): Promise<void> {
-    const lookups = SAMPLE_STORE_SLUGS.map((slug) => JSON.stringify({ slug }))
-    const records = await RegisteredObject.where({
-      objectClass: Store.name,
-      state: 'ready',
-      lookup: lookups,
-    })
+    const ids = await Promise.all(
+      SAMPLE_STORE_SLUGS.map(async (slug) => {
+        const record = await RegisteredObject.where({
+          objectClass: Store.name,
+          state: 'ready',
+          lookup: JSON.stringify({ slug }),
+        }).first()
+        if (record) return record.uuid
 
-    const storeIds = new Map<string, string>()
-    for (const { uuid, lookup } of records) {
-      const parsed = storeLookupSchema.safeParse(JSON.parse(lookup))
-      if (parsed.success) storeIds.set(parsed.data.slug, uuid)
-    }
-
-    const missing = SAMPLE_STORE_SLUGS.filter((slug) => !storeIds.has(slug))
-    if (missing.length > 0) {
-      throw new Error(
-        `Sample stores are not ready yet (${missing.join(', ')}). Wait for the hourly SampleStoresJob to create them, then run this command again.`,
-      )
-    }
+        throw new Error(
+          `The sample store ${slug} is not ready yet. Wait for the hourly SampleStoresJob to create it, then run this command again.`,
+        )
+      }),
+    )
 
     const owner = await sampleUser(SAMPLE_OWNER_EMAIL)
     const staff = await sampleUser(SAMPLE_STAFF_EMAIL)
 
-    for (const slug of SAMPLE_STORE_SLUGS) {
-      const objectId = storeIds.get(slug)
-      if (objectId === undefined) continue
-
+    for (const [index, objectId] of ids.entries()) {
+      const slug = SAMPLE_STORE_SLUGS[index]
       const membership = await Membership.where({
         objectId,
         role: 'owner',
       }).first()
-      if (membership && membership.userId !== owner.id) continue
+      if (membership && membership.userId !== owner.id) {
+        throw new Error(`Another account owns the sample store ${slug}.`)
+      }
 
       if (!membership) {
         await Membership.create({ objectId, userId: owner.id, role: 'owner' })

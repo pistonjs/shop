@@ -3,13 +3,13 @@ import { createStore } from '../support/store_helper.js'
 import { signInAsOwner } from '../support/store_access.js'
 
 test('settings reject a taken address and keep submitted fields at the current address', async () => {
-  const store = await createStore({ slug: 'quarrel', name: 'Quarrel' })
+  const store = await createStore({ slug: 'cobalt', name: 'Cobalt' })
   const admin = await signInAsOwner(store)
   const otherStore = await createStore({ slug: 'linen-mill' })
 
-  const response = await admin.patch('/admin/quarrel/settings', {
+  const response = await admin.patch('/admin/cobalt/settings', {
     slug: otherStore.slug,
-    name: 'Quarrel Studio',
+    name: 'Cobalt Studio',
     tagline: 'New tagline.',
     currency: 'GBP',
     accentColor: '#f5d547',
@@ -17,14 +17,14 @@ test('settings reject a taken address and keep submitted fields at the current a
 
   await assertInvalid(response, 'slug', 'Already taken')
   const page = await response.text()
-  expect(page).toContain('value="Quarrel Studio"')
+  expect(page).toContain('value="Cobalt Studio"')
   expect(page).toContain('value="linen-mill"')
   expect(page).toContain('value="New tagline."')
   expect(page).toContain('value="GBP" selected')
   expect(page).toContain('value="#f5d547"')
-  expect(page).toContain('href="/stores/quarrel"')
-  expect(page).toContain('href="/admin/quarrel/products"')
-  expect(page).toContain('action="/admin/quarrel/settings"')
+  expect(page).toContain('href="/stores/cobalt"')
+  expect(page).toContain('href="/admin/cobalt/products"')
+  expect(page).toContain('action="/admin/cobalt/settings"')
   expect(
     await runInObject(Store, store.id, async () => {
       return (await StoreProfile.current()).toJSON()
@@ -35,11 +35,11 @@ test('settings reject a taken address and keep submitted fields at the current a
     currency: store.currency,
     accentColor: store.accentColor,
   })
-  expect((await Store.findBy({ slug: 'quarrel' })).id).toBe(store.id)
+  expect((await Store.findBy({ slug: 'cobalt' })).id).toBe(store.id)
   assertNotEnqueued(PublishListingJob)
 })
 
-test('settings refuse renaming to a reserved sample address while letting a sample store keep its own address', async () => {
+test("settings refuse a sample store's address for another store and keep it for the sample store", async () => {
   const visitorStore = await createStore({ slug: 'visitor-shop' })
   const visitorAdmin = await signInAsOwner(visitorStore)
 
@@ -73,11 +73,25 @@ test('settings refuse renaming to a reserved sample address while letting a samp
     accentColor: '#1d4e4f',
   })
   assertRedirect(keepOwn, '/admin/quarrel/settings', 303)
+
+  const rename = await quarrelAdmin.patch('/admin/quarrel/settings', {
+    slug: 'quarrel-tiles',
+    name: 'Quarrel Tiles',
+    tagline: 'Updated tagline.',
+    currency: 'EUR',
+    accentColor: '#1d4e4f',
+  })
+  await assertInvalid(
+    rename,
+    'slug',
+    'The address of a sample store cannot change.',
+  )
+  expect((await Store.findBy({ slug: 'quarrel' })).id).toBe(quarrel.id)
 })
 
 test('a failed profile save keeps the new address and the old settings', async () => {
   const store = await createStore({
-    slug: 'quarrel',
+    slug: 'cobalt',
     name: 'Quarrel',
     currency: 'EUR',
   })
@@ -91,8 +105,8 @@ test('a failed profile save keeps the new address and the old settings', async (
     `)
   })
 
-  const response = await admin.patch('/admin/quarrel/settings', {
-    slug: 'quarrel-studio',
+  const response = await admin.patch('/admin/cobalt/settings', {
+    slug: 'cobalt-studio',
     name: 'Quarrel Studio',
     tagline: 'New tagline.',
     currency: 'GBP',
@@ -110,8 +124,8 @@ test('a failed profile save keeps the new address and the old settings', async (
     currency: store.currency,
     accentColor: store.accentColor,
   })
-  expect((await request.get('/stores/quarrel')).status).toBe(404)
-  expect((await request.get('/stores/quarrel-studio')).status).toBe(200)
+  expect((await request.get('/stores/cobalt')).status).toBe(404)
+  expect((await request.get('/stores/cobalt-studio')).status).toBe(200)
   assertNotEnqueued(PublishListingJob)
 })
 

@@ -44,16 +44,18 @@ pnpm build
 
 Sign-in needs the Workers Paid plan when deployed. Hashing a password takes about 130 ms of CPU time.
 
-Create a private secret file for `SECRET_KEY` (`.env.production` is gitignored) and deploy the Worker:
+For the first deploy, create a private secret file for `SECRET_KEY` (`.env.production` is gitignored):
 
 ```sh
 printf 'SECRET_KEY=%s\n' "$(openssl rand -hex 32)" > .env.production
 pnpm exec piston deploy --secrets-file .env.production
 ```
 
+Later deploys need only `pnpm exec piston deploy`. A new `SECRET_KEY` signs everyone out and breaks open invitation links.
+
 On the first deploy, Piston asks before creating one D1 database (`piston-shop-db`), two queues (`piston-shop-jobs` and `piston-shop-jobs-failed`), and the Worker, then applies D1 migrations and publishes the Worker.
 
-Because `piston db seed production` reads D1 and cannot call Durable Objects, `config/schedule.ts` runs `SampleStoresJob` every hour to create missing sample stores and daily at 04:00 UTC to reset both sample stores back to their sample data. Wait for the hourly job to create Quarrel and Selvedge, then run:
+Because `piston db seed production` reads D1 and cannot call Durable Objects, `config/schedule.ts` runs `SampleStoresJob` every hour to create missing sample stores and daily at 04:00 UTC to reset both sample stores. The reset deletes their carts and orders, so an order page from the day before answers with a 404. The address of a sample store cannot change, because the job finds the store by it. Wait for the hourly job to create Quarrel and Selvedge, then run:
 
 ```sh
 pnpm exec piston db seed production

@@ -43,6 +43,19 @@ test('SampleStoresJob creates missing sample stores once and is safe to repeat o
   ).toBe(1)
 })
 
+test('SampleStoresJob fails, so that it runs again, while an unfinished creation holds the address', async () => {
+  const { slug } = quarrel
+  await RegisteredObject.create({
+    objectClass: 'Store',
+    uuid: crypto.randomUUID(),
+    lookup: JSON.stringify({ slug }),
+    lookupKey: JSON.stringify(['Store', [['slug', slug]]]),
+    state: 'pending',
+  })
+
+  await expect(SampleStoresJob.now({})).rejects.toBeInstanceOf(RecordInvalid)
+})
+
 test('SampleStoresJob with reset restores sample stores and leaves visitor stores untouched', async () => {
   await SampleStoresJob.now({})
   await SampleStoresJob.seedAccounts()
