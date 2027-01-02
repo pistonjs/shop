@@ -1,7 +1,5 @@
 import * as z from 'zod'
-import { MAX_CART_QUANTITY } from '../../lib/validation.js'
-
-export const cartQuantityLimit = `Maximum ${MAX_CART_QUANTITY} per item`
+import { cartQuantityLimit, MAX_CART_QUANTITY } from '../../lib/validation.js'
 
 export class CartQuantityForm extends ApplicationForm.fields({
   quantity: z

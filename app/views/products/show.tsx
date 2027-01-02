@@ -4,20 +4,22 @@ import { MAX_CART_QUANTITY } from '../../../lib/validation.js'
 
 export function ProductsShow({
   store,
+  slug,
   product,
   cartCount,
   quantityForm,
 }: {
-  store: Store
+  store: StoreProfile
+  slug: string
   product: Product & { category: Category | null }
   cartCount: number
   quantityForm: Form<CartQuantityForm>
 }) {
   const motifLabel = MOTIF_LABELS[product.patternMotif]
-  const storePath = pathTo(StoresController, 'show', store.slug)
+  const storePath = pathTo(StoresController, 'show', slug)
 
   return (
-    <StoreShell store={store} cartCount={cartCount} bleed>
+    <StoreShell store={store} slug={slug} cartCount={cartCount} bleed>
       <title>
         {product.name} | {store.name}
       </title>
@@ -56,7 +58,7 @@ export function ProductsShow({
 
           {product.stock > 0 || quantityForm.errors('quantity').length > 0 ? (
             <form
-              action={pathTo(CartItemsController, 'create', store.slug)}
+              action={pathTo(CartItemsController, 'create', slug)}
               method="post"
               class="form-row-inline"
             >
@@ -72,7 +74,6 @@ export function ProductsShow({
                   class="qty-input"
                   min={1}
                   max={Math.max(1, Math.min(MAX_CART_QUANTITY, product.stock))}
-                  value={quantityForm.value('quantity') ?? '1'}
                   required
                 />
                 <p

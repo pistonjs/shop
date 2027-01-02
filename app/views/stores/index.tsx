@@ -1,16 +1,10 @@
 import { storeTheme } from '../../../lib/color.js'
 
-interface StoreEntry {
-  readonly store: Store
-  readonly productCount: number
-  readonly samples: readonly Product[]
-}
-
 export function StoresIndex({
-  entries,
+  listings,
   adminOpen,
 }: {
-  entries: readonly StoreEntry[]
+  listings: readonly { listing: StoreListing; slug: string }[]
   adminOpen: boolean
 }) {
   return (
@@ -33,7 +27,7 @@ export function StoresIndex({
           </p>
         </section>
 
-        {entries.length === 0 ? (
+        {listings.length === 0 ? (
           <div class="empty-state">
             <h2>No stores yet</h2>
             <p class="muted">
@@ -42,50 +36,48 @@ export function StoresIndex({
           </div>
         ) : (
           <div class="stores-list">
-            {entries.map(({ store, productCount, samples }) => {
-              const themeStyle = storeTheme(store.accentColor)
+            {listings.map(({ listing, slug }) => {
+              const themeStyle = storeTheme(listing.accentColor)
 
               return (
-                <article key={store.id} class="store-entry" style={themeStyle}>
+                <article
+                  key={listing.id}
+                  class="store-entry"
+                  style={themeStyle}
+                >
                   <a
-                    href={pathTo(StoresController, 'show', store.slug)}
-                    aria-label={`Open ${store.name}`}
+                    href={pathTo(StoresController, 'show', slug)}
+                    aria-label={`Open ${listing.name}`}
                   >
                     <div class="store-strip">
-                      {samples.map((product) => (
+                      {listing.samples.map((pattern) => (
                         <PatternSwatch
-                          key={product.id}
-                          pattern={product}
-                          swatchId={`home-${store.id}-${product.id}`}
+                          key={pattern.id}
+                          pattern={pattern}
+                          swatchId={`home-${listing.id}-${pattern.id}`}
                           decorative
                         />
                       ))}
                     </div>
                   </a>
                   <div class="store-entry-body">
-                    <h2>{store.name}</h2>
-                    <p class="muted">{store.tagline}</p>
+                    <h2>{listing.name}</h2>
+                    <p class="muted">{listing.tagline}</p>
                     <p class="muted">
-                      {productCount}{' '}
-                      {productCount === 1 ? 'product' : 'products'} in{' '}
-                      {store.currency}
+                      {listing.productCount}{' '}
+                      {listing.productCount === 1 ? 'product' : 'products'} in{' '}
+                      {listing.currency}
                     </p>
                     <div class="store-entry-actions">
                       <a
                         class="btn btn-primary"
-                        href={pathTo(StoresController, 'show', store.slug)}
+                        href={pathTo(StoresController, 'show', slug)}
                       >
-                        Open {store.name}
+                        Open {listing.name}
                       </a>
                       {adminOpen && (
-                        <a
-                          href={pathTo(
-                            AdminOrdersController,
-                            'index',
-                            store.slug,
-                          )}
-                        >
-                          Manage store
+                        <a href={pathTo(AdminOrdersController, 'index', slug)}>
+                          Manage {listing.name}
                         </a>
                       )}
                     </div>

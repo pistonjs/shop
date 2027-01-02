@@ -3,13 +3,15 @@ import { PRODUCT_STATUSES } from '../../../lib/validation.js'
 
 export function AdminProductsForm({
   store,
+  slug,
   categories,
   form,
   action,
   stockBefore,
   stockConflict,
 }: {
-  store: Store
+  store: StoreProfile
+  slug: string
   categories: readonly Category[]
   form: Form<Product>
   action: string
@@ -179,10 +181,7 @@ export function AdminProductsForm({
         <button class="btn btn-primary" type="submit">
           Save product
         </button>
-        <a
-          class="btn"
-          href={pathTo(AdminProductsController, 'index', store.slug)}
-        >
+        <a class="btn" href={pathTo(AdminProductsController, 'index', slug)}>
           Back to products
         </a>
       </div>

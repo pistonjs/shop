@@ -2,20 +2,22 @@ import { formatPrice } from '../../../lib/money.js'
 
 export function AdminProductsIndex({
   store,
+  slug,
   products,
 }: {
-  store: Store
+  store: StoreProfile
+  slug: string
   products: readonly (Product & { category: Category | null })[]
 }) {
   return (
-    <AdminShell store={store} active="products">
+    <AdminShell store={store} slug={slug} active="products">
       <title>Products | {store.name} admin</title>
 
       <div class="admin-header-bar">
         <h1>Products</h1>
         <a
           class="btn btn-primary"
-          href={pathTo(AdminProductsController, 'new', store.slug)}
+          href={pathTo(AdminProductsController, 'new', slug)}
         >
           New product
         </a>
@@ -30,7 +32,7 @@ export function AdminProductsIndex({
           <p>
             <a
               class="btn btn-primary"
-              href={pathTo(AdminProductsController, 'new', store.slug)}
+              href={pathTo(AdminProductsController, 'new', slug)}
             >
               New product
             </a>
@@ -66,7 +68,7 @@ export function AdminProductsIndex({
                           href={pathTo(
                             AdminProductsController,
                             'edit',
-                            store.slug,
+                            slug,
                             product.id,
                           )}
                         >
@@ -93,7 +95,7 @@ export function AdminProductsIndex({
                         href={pathTo(
                           AdminProductsController,
                           'edit',
-                          store.slug,
+                          slug,
                           product.id,
                         )}
                       >
@@ -104,7 +106,7 @@ export function AdminProductsIndex({
                           action={pathTo(
                             AdminProductsController,
                             'restore',
-                            store.slug,
+                            slug,
                             product.id,
                           )}
                           method="post"
@@ -118,7 +120,7 @@ export function AdminProductsIndex({
                           action={pathTo(
                             AdminProductsController,
                             'archive',
-                            store.slug,
+                            slug,
                             product.id,
                           )}
                           method="post"

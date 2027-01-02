@@ -3,10 +3,12 @@ import { CURRENCIES } from '../../../lib/validation.js'
 
 export function AdminSettingsEdit({
   store,
+  slug,
   form,
 }: {
-  store: Store
-  form: Form<Store>
+  store: StoreProfile
+  slug: string
+  form: Form<StoreSettingsForm>
 }) {
   const {
     '--accent': accent,
@@ -16,13 +18,13 @@ export function AdminSettingsEdit({
   const ratio = contrastRatio(accent, ink).toFixed(1)
 
   return (
-    <AdminShell store={store} active="settings">
+    <AdminShell store={store} slug={slug} active="settings">
       <title>Store settings | {store.name} admin</title>
 
       <h1>Store settings</h1>
 
       <form
-        action={pathTo(AdminSettingsController, 'update', store.slug)}
+        action={pathTo(AdminSettingsController, 'update', slug)}
         method="post"
         class="form-stack"
       >

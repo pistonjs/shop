@@ -1,14 +1,16 @@
 export function AdminProductsNew({
   store,
+  slug,
   categories,
   form,
 }: {
-  store: Store
+  store: StoreProfile
+  slug: string
   categories: readonly Category[]
   form: Form<Product>
 }) {
   return (
-    <AdminShell store={store} active="products">
+    <AdminShell store={store} slug={slug} active="products">
       <title>New product | {store.name} admin</title>
 
       <h1>New product</h1>
@@ -18,9 +20,10 @@ export function AdminProductsNew({
 
       <AdminProductsForm
         store={store}
+        slug={slug}
         categories={categories}
         form={form}
-        action={pathTo(AdminProductsController, 'create', store.slug)}
+        action={pathTo(AdminProductsController, 'create', slug)}
       />
     </AdminShell>
   )

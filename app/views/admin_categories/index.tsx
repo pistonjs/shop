@@ -1,19 +1,21 @@
 export function AdminCategoriesIndex({
   store,
+  slug,
   categories,
 }: {
-  store: Store
+  store: StoreProfile
+  slug: string
   categories: readonly (Category & { products: readonly Product[] })[]
 }) {
   return (
-    <AdminShell store={store} active="categories">
+    <AdminShell store={store} slug={slug} active="categories">
       <title>Categories | {store.name} admin</title>
 
       <div class="admin-header-bar">
         <h1>Categories</h1>
         <a
           class="btn btn-primary"
-          href={pathTo(AdminCategoriesController, 'new', store.slug)}
+          href={pathTo(AdminCategoriesController, 'new', slug)}
         >
           New category
         </a>
@@ -28,7 +30,7 @@ export function AdminCategoriesIndex({
           <p>
             <a
               class="btn btn-primary"
-              href={pathTo(AdminCategoriesController, 'new', store.slug)}
+              href={pathTo(AdminCategoriesController, 'new', slug)}
             >
               New category
             </a>
@@ -58,7 +60,7 @@ export function AdminCategoriesIndex({
                         href={pathTo(
                           AdminCategoriesController,
                           'edit',
-                          store.slug,
+                          slug,
                           category.id,
                         )}
                       >
@@ -68,7 +70,7 @@ export function AdminCategoriesIndex({
                         action={pathTo(
                           AdminCategoriesController,
                           'destroy',
-                          store.slug,
+                          slug,
                           category.id,
                         )}
                         method="post"

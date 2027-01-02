@@ -1,24 +1,25 @@
-import { type LoadedCart } from '../../../lib/cart_store.js'
+import { type LoadedCart } from '../../models/cart.js'
 import { formatPrice } from '../../../lib/money.js'
 
 export function CheckoutsNew({
   store,
+  slug,
   cart,
   form,
 }: {
-  store: Store
+  store: StoreProfile
+  slug: string
   cart: LoadedCart
   form: Form<CheckoutForm>
 }) {
-  const baseErrors = [
-    ...form.errors('base'),
-    ...form.errors('totalPrice'),
-    ...form.errors('currency'),
-  ]
-  const storePath = pathTo(StoresController, 'show', store.slug)
+  const baseErrors = [...form.errors('base')]
+  if (form.errors('totalPrice').length || form.errors('currency').length) {
+    baseErrors.push('Reload the page and try again.')
+  }
+  const storePath = pathTo(StoresController, 'show', slug)
 
   return (
-    <StoreShell store={store} cartCount={cart.itemCount}>
+    <StoreShell store={store} slug={slug} cartCount={cart.itemCount}>
       <title>Checkout | {store.name}</title>
 
       <h1>Checkout</h1>
@@ -52,7 +53,7 @@ export function CheckoutsNew({
       ) : (
         <div class="checkout-layout">
           <form
-            action={pathTo(CheckoutsController, 'create', store.slug)}
+            action={pathTo(CheckoutsController, 'create', slug)}
             method="post"
             class="form-stack"
           >
@@ -98,7 +99,7 @@ export function CheckoutsNew({
               <button class="btn btn-primary" type="submit">
                 Place demo order
               </button>
-              <a class="btn" href={pathTo(CartsController, 'show', store.slug)}>
+              <a class="btn" href={pathTo(CartsController, 'show', slug)}>
                 Return to cart
               </a>
             </div>

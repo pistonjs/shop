@@ -1,26 +1,29 @@
-export class AdminSettingsController extends AdminController {
+export class AdminSettingsController extends ApplicationController {
   async edit() {
-    const store = await Store.findBySlug(this.params.store)
+    const store = await StoreProfile.current()
+    const { store: slug } = this.params
 
     return this.render(AdminSettingsEdit, {
       store,
-      form: this.form(store),
+      slug,
+      form: this.form(new StoreSettingsForm({ ...store.toJSON(), slug })),
     })
   }
 
   async update() {
-    const store = await Store.findBySlug(this.params.store)
-    const input = await this.params.permit(
-      store,
-      'name',
-      'slug',
-      'tagline',
-      'currency',
-      'accentColor',
-    )
+    const currentSlug = this.params.store
+    const { slug, ...settings } = await this.params.parse(StoreSettingsForm)
 
-    await store.update(input)
+    if (slug !== currentSlug) {
+      // Rename first to reject a taken slug before saving, even if the profile write later fails.
+      const handle = await Store.find(Store.current().id)
+      await handle.rename({ slug })
+    }
 
-    return this.redirect(pathTo(AdminSettingsController, 'edit', store.slug))
+    const profile = await StoreProfile.current()
+    await profile.update(settings)
+    await PublishListingJob.later()
+
+    return this.redirect(pathTo(AdminSettingsController, 'edit', slug))
   }
 }

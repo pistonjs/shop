@@ -1,43 +1,58 @@
+import { isAdminOpen } from '../lib/admin_gate.js'
+
 export default routes((r) => {
   r.root(StoresController, 'index')
 
-  r.get('/stores/:slug', StoresController, 'show')
-  r.get('/stores/:slug/products/:productSlug', ProductsController, 'show')
-  r.get('/stores/:slug/cart', CartsController, 'show')
-  r.post('/stores/:slug/cart/items', CartItemsController, 'create')
-  r.patch('/stores/:slug/cart/items/:id', CartItemsController, 'update')
-  r.delete('/stores/:slug/cart/items/:id', CartItemsController, 'destroy')
-  r.get('/stores/:slug/checkout', CheckoutsController, 'new')
-  r.post('/stores/:slug/checkout', CheckoutsController, 'create')
-  r.get('/stores/:slug/orders/:token', OrdersController, 'show')
+  r.scope('/stores/:slug', (r) => {
+    r.inside(
+      Store,
+      (c) => Store.findBy({ slug: c.req.param('slug') }),
+      (r) => {
+        r.get('/', StoresController, 'show')
+        r.get('/products/:productSlug', ProductsController, 'show')
+        r.get('/cart', CartsController, 'show')
+        r.post('/cart/items', CartItemsController, 'create')
+        r.patch('/cart/items/:id', CartItemsController, 'update')
+        r.delete('/cart/items/:id', CartItemsController, 'destroy')
+        r.get('/checkout', CheckoutsController, 'new')
+        r.post('/checkout', CheckoutsController, 'create')
+        r.get('/orders/:token', OrdersController, 'show')
+      },
+    )
+  })
 
-  r.get('/admin/:store', AdminOrdersController, 'index')
-  r.get('/admin/:store/orders/:id', AdminOrdersController, 'show')
-  r.patch('/admin/:store/orders/:id', AdminOrdersController, 'update')
+  r.scope('/admin/:store', (r) => {
+    // Reject requests before the router looks up the store in D1.
+    r.use((c, next) => {
+      if (!isAdminOpen(c.env)) throw new RouteNotFound()
+      return next()
+    })
+    r.inside(
+      Store,
+      (c) => Store.findBy({ slug: c.req.param('store') }),
+      (r) => {
+        r.get('/', AdminOrdersController, 'index')
+        r.get('/orders/:id', AdminOrdersController, 'show')
+        r.patch('/orders/:id', AdminOrdersController, 'update')
 
-  r.get('/admin/:store/products', AdminProductsController, 'index')
-  r.get('/admin/:store/products/new', AdminProductsController, 'new')
-  r.post('/admin/:store/products', AdminProductsController, 'create')
-  r.get('/admin/:store/products/:id/edit', AdminProductsController, 'edit')
-  r.patch('/admin/:store/products/:id', AdminProductsController, 'update')
-  r.post(
-    '/admin/:store/products/:id/archive',
-    AdminProductsController,
-    'archive',
-  )
-  r.post(
-    '/admin/:store/products/:id/restore',
-    AdminProductsController,
-    'restore',
-  )
+        r.get('/products', AdminProductsController, 'index')
+        r.get('/products/new', AdminProductsController, 'new')
+        r.post('/products', AdminProductsController, 'create')
+        r.get('/products/:id/edit', AdminProductsController, 'edit')
+        r.patch('/products/:id', AdminProductsController, 'update')
+        r.post('/products/:id/archive', AdminProductsController, 'archive')
+        r.post('/products/:id/restore', AdminProductsController, 'restore')
 
-  r.get('/admin/:store/categories', AdminCategoriesController, 'index')
-  r.get('/admin/:store/categories/new', AdminCategoriesController, 'new')
-  r.post('/admin/:store/categories', AdminCategoriesController, 'create')
-  r.get('/admin/:store/categories/:id/edit', AdminCategoriesController, 'edit')
-  r.patch('/admin/:store/categories/:id', AdminCategoriesController, 'update')
-  r.delete('/admin/:store/categories/:id', AdminCategoriesController, 'destroy')
+        r.get('/categories', AdminCategoriesController, 'index')
+        r.get('/categories/new', AdminCategoriesController, 'new')
+        r.post('/categories', AdminCategoriesController, 'create')
+        r.get('/categories/:id/edit', AdminCategoriesController, 'edit')
+        r.patch('/categories/:id', AdminCategoriesController, 'update')
+        r.delete('/categories/:id', AdminCategoriesController, 'destroy')
 
-  r.get('/admin/:store/settings', AdminSettingsController, 'edit')
-  r.patch('/admin/:store/settings', AdminSettingsController, 'update')
+        r.get('/settings', AdminSettingsController, 'edit')
+        r.patch('/settings', AdminSettingsController, 'update')
+      },
+    )
+  })
 })

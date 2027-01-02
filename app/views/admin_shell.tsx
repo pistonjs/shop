@@ -5,10 +5,12 @@ type AdminSection = 'orders' | 'products' | 'categories' | 'settings'
 
 export function AdminShell({
   store,
+  slug,
   active,
   children,
 }: {
-  store: Store
+  store: StoreProfile
+  slug: string
   active: AdminSection
   children: Child
 }) {
@@ -18,8 +20,8 @@ export function AdminShell({
     <div style={themeStyle}>
       <div class="admin-banner" role="note">
         <div class="container">
-          No sign-in is built yet. This admin area is open only in local
-          development and returns 404 everywhere else.
+          No sign-in is built yet. The admin opens by default in local
+          development. Set <code>ADMIN_OPEN=true</code> to open it elsewhere.
         </div>
       </div>
 
@@ -27,14 +29,12 @@ export function AdminShell({
         <div class="container site-header-inner">
           <a
             class="brand-link"
-            href={pathTo(AdminOrdersController, 'index', store.slug)}
+            href={pathTo(AdminOrdersController, 'index', slug)}
           >
             {store.name} admin
           </a>
           <nav class="header-nav" aria-label="Storefront links">
-            <a href={pathTo(StoresController, 'show', store.slug)}>
-              View storefront
-            </a>
+            <a href={pathTo(StoresController, 'show', slug)}>View storefront</a>
             <a href="/">All stores</a>
           </nav>
         </div>
@@ -44,28 +44,28 @@ export function AdminShell({
         <nav class="admin-tabs" aria-label="Admin sections">
           <a
             class="admin-tab"
-            href={pathTo(AdminOrdersController, 'index', store.slug)}
+            href={pathTo(AdminOrdersController, 'index', slug)}
             aria-current={active === 'orders' ? 'page' : undefined}
           >
             Orders
           </a>
           <a
             class="admin-tab"
-            href={pathTo(AdminProductsController, 'index', store.slug)}
+            href={pathTo(AdminProductsController, 'index', slug)}
             aria-current={active === 'products' ? 'page' : undefined}
           >
             Products
           </a>
           <a
             class="admin-tab"
-            href={pathTo(AdminCategoriesController, 'index', store.slug)}
+            href={pathTo(AdminCategoriesController, 'index', slug)}
             aria-current={active === 'categories' ? 'page' : undefined}
           >
             Categories
           </a>
           <a
             class="admin-tab"
-            href={pathTo(AdminSettingsController, 'edit', store.slug)}
+            href={pathTo(AdminSettingsController, 'edit', slug)}
             aria-current={active === 'settings' ? 'page' : undefined}
           >
             Store settings

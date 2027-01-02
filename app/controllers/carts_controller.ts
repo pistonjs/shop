@@ -1,12 +1,14 @@
-import { loadStoreCart } from '../../lib/cart_store.js'
+import { readCartToken } from '../../lib/cart_cookie.js'
 
 export class CartsController extends ApplicationController {
   async show() {
-    const store = await Store.findBySlug(this.params.slug)
-    const cart = await loadStoreCart(this.c, store)
+    const slug = this.params.slug
+    const store = await StoreProfile.current()
+    const cart = await Cart.loadOpen(readCartToken(this.c, Store.current().id))
 
     return this.render(CartsShow, {
       store,
+      slug,
       cart,
     })
   }

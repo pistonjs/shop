@@ -23,6 +23,8 @@
   "dependencies": {
     "@pistonjs/core": "file:./.piston-local/pistonjs-core-0.0.0.tgz",
     "@pistonjs/database": "file:./.piston-local/pistonjs-database-0.0.0.tgz",
+    "@pistonjs/jobs": "file:./.piston-local/pistonjs-jobs-0.0.0.tgz",
+    "@pistonjs/objects": "file:./.piston-local/pistonjs-objects-0.0.0.tgz",
     "drizzle-orm": "^0.45.4",
     "hono": "^5.0.5",
     "zod": "^4.6.7"
@@ -30,6 +32,7 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@pistonjs/cli": "file:./.piston-local/pistonjs-cli-0.0.0.tgz",
+    "cf": "1.4.0",
     "eslint": "^10.17.0",
     "prettier": "3.10.3",
     "typescript": "^6.0.3",

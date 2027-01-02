@@ -1,5 +1,4 @@
 import { type Query, type Updates } from '@pistonjs/database'
-import { and, eq, gte, sql } from 'drizzle-orm'
 import { patternMotifSchema } from '../../lib/patterns.js'
 import {
   hexColorSchema,
@@ -8,10 +7,9 @@ import {
 } from '../../lib/validation.js'
 
 export class Product extends ApplicationModel.fields({
-  store: belongsTo(() => Store).required(),
   category: belongsTo(() => Category),
   name: string().required().max(100),
-  slug: string().required().max(80).check(slugSchema),
+  slug: string().required().unique().max(80).check(slugSchema),
   description: text().required().max(2000),
   price: integer().required().min(1).max(100_000_000),
   stock: integer().required().min(0),
@@ -30,37 +28,21 @@ export class Product extends ApplicationModel.fields({
   cartItems = hasMany(() => CartItem, { onDelete: 'delete' })
   orderItems = hasMany(() => OrderItem)
 
-  static activeForStore(storeId: number): Query<Product> {
-    return this.where({ storeId, status: 'active' })
+  static active(): Query<Product> {
+    return this.where({ status: 'active' })
   }
 
   async adjustStock(
-    changes: Updates<Product>,
     delta: number,
+    changes: Omit<Updates<Product>, 'stock'>,
   ): Promise<boolean> {
-    const { table } = Product
-    const nextStock = sql`${table.stock} + ${delta}`
+    return Store.current().transaction(async () => {
+      await this.reload()
+      const stock = this.stock + delta
+      if (stock < 0) return false
 
-    try {
-      const [updated] = await db()
-        .update(table)
-        .set({ ...changes, stock: nextStock })
-        .where(and(eq(table.id, this.id), gte(nextStock, 0)))
-        .returning({ id: table.id })
-
-      return updated !== undefined
-    } catch (error) {
-      const cause = error instanceof Error ? error.cause : undefined
-      if (
-        cause instanceof Error &&
-        cause.message.includes(
-          'UNIQUE constraint failed: products.store_id, products.slug',
-        )
-      ) {
-        throw new InvalidInput({ slug: ['Already taken'] })
-      }
-
-      throw error
-    }
+      await this.update({ ...changes, stock })
+      return true
+    })
   }
 }

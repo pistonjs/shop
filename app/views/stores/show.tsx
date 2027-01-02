@@ -14,21 +14,23 @@ const TILE_RHYTHM = [
 
 export function StoresShow({
   store,
+  slug,
   categories,
   activeCategory,
   products,
   cartCount,
 }: {
-  store: Store
+  store: StoreProfile
+  slug: string
   categories: readonly Category[]
   activeCategory: Category | null
   products: readonly (Product & { category: Category | null })[]
   cartCount: number
 }) {
-  const storePath = pathTo(StoresController, 'show', store.slug)
+  const storePath = pathTo(StoresController, 'show', slug)
 
   return (
-    <StoreShell store={store} cartCount={cartCount}>
+    <StoreShell store={store} slug={slug} cartCount={cartCount}>
       <title>
         {activeCategory ? `${activeCategory.name} | ${store.name}` : store.name}
       </title>
@@ -96,12 +98,7 @@ export function StoresShow({
             >
               <a
                 class="product-tile-link"
-                href={pathTo(
-                  ProductsController,
-                  'show',
-                  store.slug,
-                  product.slug,
-                )}
+                href={pathTo(ProductsController, 'show', slug, product.slug)}
               >
                 <div class="swatch-frame">
                   <PatternSwatch

@@ -3,17 +3,19 @@ import { ORDER_STATUSES } from '../../../lib/validation.js'
 
 export function AdminOrdersShow({
   store,
+  slug,
   order,
   items,
   errorMessage,
 }: {
-  store: Store
+  store: StoreProfile
+  slug: string
   order: Order
   items: readonly OrderItem[]
   errorMessage?: string
 }) {
   return (
-    <AdminShell store={store} active="orders">
+    <AdminShell store={store} slug={slug} active="orders">
       <title>
         Order {order.orderNumber} | {store.name} admin
       </title>
@@ -21,7 +23,7 @@ export function AdminOrdersShow({
       <div class="admin-header-bar">
         <div>
           <p class="muted" style={{ marginBottom: '0.25rem' }}>
-            <a href={pathTo(AdminOrdersController, 'index', store.slug)}>
+            <a href={pathTo(AdminOrdersController, 'index', slug)}>
               All orders
             </a>
           </p>
@@ -51,9 +53,7 @@ export function AdminOrdersShow({
             <dd style={{ whiteSpace: 'pre-line' }}>{order.shippingAddress}</dd>
             <dt>Public page</dt>
             <dd>
-              <a
-                href={pathTo(OrdersController, 'show', store.slug, order.token)}
-              >
+              <a href={pathTo(OrdersController, 'show', slug, order.token)}>
                 Open customer order page
               </a>
             </dd>
@@ -68,12 +68,7 @@ export function AdminOrdersShow({
             </p>
           ) : (
             <form
-              action={pathTo(
-                AdminOrdersController,
-                'update',
-                store.slug,
-                order.id,
-              )}
+              action={pathTo(AdminOrdersController, 'update', slug, order.id)}
               method="post"
               class="form-stack"
             >
