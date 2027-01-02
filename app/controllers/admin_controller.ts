@@ -1,5 +1,4 @@
 export abstract class AdminController extends ApplicationController {
-  static ownerOnly: boolean = false
   static before: Before = [[AdminController.requireMembership]]
 
   #membership?: Membership
@@ -12,8 +11,14 @@ export abstract class AdminController extends ApplicationController {
     return {
       store: await StoreProfile.current(),
       slug: this.params.store,
-      isOwner: this.#membership?.role === 'owner',
+      isOwner: await this.allows(StorePolicy, 'manage', this.membership),
     }
+  }
+
+  private get membership(): Membership {
+    if (!this.#membership) throw new RouteNotFound()
+
+    return this.#membership
   }
 
   private static async requireMembership(
@@ -26,11 +31,16 @@ export abstract class AdminController extends ApplicationController {
 
     if (!membership) throw new RouteNotFound()
 
-    const type = controller.constructor as typeof AdminController
-    if (type.ownerOnly && membership.role !== 'owner') {
-      throw new StoreOwnerRequired()
-    }
-
     controller.#membership = membership
+  }
+
+  /** Runs after requireMembership, which every admin page has. */
+  protected static async requireOwner(
+    controller: AdminController,
+  ): Promise<void> {
+    if (
+      !(await controller.allows(StorePolicy, 'manage', controller.membership))
+    )
+      throw new StoreOwnerRequired()
   }
 }

@@ -997,7 +997,7 @@ packages:
     resolution: {integrity: sha512-1JjEcP70HexWwqyVcprAljkmeuPuX455ayiUrqnbXEt3NeN/N0+qxCkln3Gywccyd625TfmrqY3nwoLyKO6r6g==}
 
   '@pistonjs/cli@file:.piston-local/pistonjs-cli-0.0.0.tgz':
-    resolution: {integrity: sha512-99+eXXDMeLI++Z9nak7Na+ZAlcMgaAaoQIOoZ+xBLl4AK/PVcV7/RfXR0WDwDDv1YPhDSSiEdNDzVZUVqNMCmg==, tarball: file:.piston-local/pistonjs-cli-0.0.0.tgz}
+    resolution: {integrity: sha512-YyhAudlGVSbLEAba9ZWO9oV3eOBtDbvmL+KhRCCFEctOP9hFn2+KdpcNkN8wjwyuLzi8bARi0tRMFH1uQQuzIg==, tarball: file:.piston-local/pistonjs-cli-0.0.0.tgz}
     version: 0.0.0
     engines: {node: '>=24'}
     hasBin: true
@@ -1008,14 +1008,14 @@ packages:
       vitest: ^5.1.2
 
   '@pistonjs/core@file:.piston-local/pistonjs-core-0.0.0.tgz':
-    resolution: {integrity: sha512-5KGfsLxjkCJ3Jq7ZVEdkxMiVuWQ9/VduQsHD6tYJqSzEfOwbch0QybJx6DfH26l5RTY1FLuF/oKuYWbP6gPfqw==, tarball: file:.piston-local/pistonjs-core-0.0.0.tgz}
+    resolution: {integrity: sha512-jLzePDsLtku+5GqCkYfJpysuadH1HosG2TeZV7UhWi5H/P88cHaU5jrMedX4Eg39PH4W+xtuCn4yDYeF2dvOdA==, tarball: file:.piston-local/pistonjs-core-0.0.0.tgz}
     version: 0.0.0
     peerDependencies:
       hono: ^5.0.5
       zod: ^4.6.7
 
   '@pistonjs/database@file:.piston-local/pistonjs-database-0.0.0.tgz':
-    resolution: {integrity: sha512-/SO/e1PEGR71f25VecmzDZX9jQ0SJqzYkt7Nf3iFeTbGbYHMDTWvV7IkD2Czjq7+kfN2TWm7YSI1zXczYUDJxQ==, tarball: file:.piston-local/pistonjs-database-0.0.0.tgz}
+    resolution: {integrity: sha512-7iEP+wnvMTfKDnEMu9m0uFZUxceMq7OlR4CBd5ZtPfDnkprx4xq3DCEKyt6HC0tdzCCpUVVEtwU2Vxf1xQXqOw==, tarball: file:.piston-local/pistonjs-database-0.0.0.tgz}
     version: 0.0.0
     peerDependencies:
       '@pistonjs/core': 0.0.0
