@@ -4,7 +4,7 @@ import {
 } from '../../lib/sample_stores.js'
 
 export class AdminSettingsController extends AdminController {
-  static override ownerOnly = true
+  static before: Before = [[AdminController.requireOwner]]
 
   async edit() {
     const page = await this.adminPage()

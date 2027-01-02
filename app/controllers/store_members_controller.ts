@@ -1,5 +1,5 @@
 export abstract class StoreMembersController extends AdminController {
-  static override ownerOnly = true
+  static before: Before = [[AdminController.requireOwner]]
 
   protected async membersPage(
     form: Form<StaffInviteForm>,
