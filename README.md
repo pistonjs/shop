@@ -53,7 +53,7 @@ pnpm exec piston deploy --secrets-file .env.production
 
 Later deploys need only `pnpm exec piston deploy`. A new `SECRET_KEY` signs everyone out and breaks open invitation links.
 
-On the first deploy, Piston asks before creating one D1 database (`piston-shop-db`), two queues (`piston-shop-jobs` and `piston-shop-jobs-failed`), and the Worker, then applies D1 migrations and publishes the Worker.
+On the first deploy, Piston asks before creating one D1 database (`piston-shop-db`) and two queues (`piston-shop-jobs` and `piston-shop-jobs-failed`). It then applies the D1 migrations and publishes the Worker.
 
 Because `piston db seed production` reads D1 and cannot call Durable Objects, `config/schedule.ts` runs `SampleStoresJob` every hour to create missing sample stores and daily at 04:00 UTC to reset both sample stores. The reset deletes their carts and orders, so an order page from the day before answers with a 404. The address of a sample store cannot change, because the job finds the store by it. Wait for the hourly job to create Quarrel and Selvedge, then run:
 
@@ -61,7 +61,7 @@ Because `piston db seed production` reads D1 and cannot call Durable Objects, `c
 pnpm exec piston db seed production
 ```
 
-The command reads the sample store IDs from D1, creates `owner@example.com`, `staff@example.com` and their memberships, and prints the random password for each new account. If the sample stores do not exist yet, it stops and tells you to wait for the hourly job.
+The command asks for confirmation first. Outside a terminal, add `--yes`. It reads the sample store IDs from D1, creates `owner@example.com`, `staff@example.com` and their memberships, and prints the random password for each new account. If the sample stores do not exist yet, it stops and tells you to wait for the hourly job.
 
 ## Renewing the packages in `.piston-local/`
 
